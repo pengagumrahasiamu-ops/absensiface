@@ -1,6 +1,6 @@
 # ISSUE.md — Peta Tiket Eksekusi Proyek Absensi Kiosk SMAN 3 Bontang
 
-Dokumen ini memecah `absensi-kiosk-sekolah-PRD-New.md` menjadi **16 tiket atomik berurutan** di bawah aturan `agents.md`.
+Dokumen ini memecah `PRD.md` menjadi **16 tiket atomik berurutan** di bawah aturan `AGENTS.md`.
 
 **Aturan Eksekusi untuk Antigravity:**
 

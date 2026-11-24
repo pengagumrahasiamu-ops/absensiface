@@ -11,7 +11,7 @@ Dokumen ini adalah **pintu masuk wajib** bagi setiap AI coding agent (Antigravit
 | File | Status Akses | Peran |
 | :--- | :--- | :--- |
 | `PRD.md` | **Read-Only** | Spesifikasi lengkap fitur, alur pengguna, arsitektur, skema 9 tabel, dan kepatuhan UU PDP. |
-| `agents.md` | **Read-Only** | Konstitusi teknis: batas monorepo, lingkungan Hybrid, larangan keras (*anti-laziness*), dan standar DoD. |
+| `AGENTS.md` | **Read-Only** | Konstitusi teknis: batas monorepo, lingkungan Hybrid, larangan keras (*anti-laziness*), dan standar DoD. |
 | `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-16`. |
 | `.agents/tasklist.md` | **Read-Write** | Satu-satunya buku absen progres dan catatan estafet (*handoff*) antar-model. |
 

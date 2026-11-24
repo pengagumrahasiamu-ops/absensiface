@@ -8,7 +8,7 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi AI coding agent (Antigravity)
 
 - **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin, serta notifikasi WhatsApp Cloud API resmi (Meta).
 - **Dokumen Acuan:**
-  1. `absensi-kiosk-sekolah-PRD-New.md` — spesifikasi fungsional, alur, arsitektur, dan skema database yang sudah *freeze*.
+  1. `PRD.md` — spesifikasi fungsional, alur, arsitektur, dan skema database yang sudah *freeze*.
   2. `issue.md` — daftar tiket eksekusi berurutan.
 - **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
   - Jangan membuat fitur absensi kelas / per mata pelajaran (tetap manual kertas).
