@@ -1,0 +1,140 @@
+# AGENTS.md — Panduan & Aturan Eksekusi Proyek Absensi Kiosk SMAN 3 Bontang
+
+Dokumen ini adalah **konstitusi kerja wajib** bagi AI coding agent (Antigravity) dan developer. Setiap perubahan kode harus mematuhi seluruh aturan di bawah ini tanpa terkecuali.
+
+---
+
+## 1. Konteks & Sumber Kebenaran (*Source of Truth*)
+
+- **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin, serta notifikasi WhatsApp Cloud API resmi (Meta).
+- **Dokumen Acuan:**
+  1. `absensi-kiosk-sekolah-PRD-New.md` — spesifikasi fungsional, alur, arsitektur, dan skema database yang sudah *freeze*.
+  2. `issue.md` — daftar tiket eksekusi berurutan.
+- **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
+  - Jangan membuat fitur absensi kelas / per mata pelajaran (tetap manual kertas).
+  - Jangan menambahkan status `sakit`, `izin`, atau `dispensasi` ke database.
+  - Jangan membuat fitur absen pulang (*check-out*).
+  - Semua judul/ekspor laporan wajib bernama **"Rekap Akses Gerbang"**, bukan rekap absensi final sekolah.
+
+---
+
+## 2. Struktur Monorepo & Batas Tech Stack
+
+```text
+absensi-kiosk-sekolah/
+├── apps/
+│   ├── kiosk/                  # React + TypeScript + Vite + Tailwind (TANPA shadcn/ui)
+│   └── dashboard/              # React + TypeScript + Vite + Tailwind + shadcn/ui
+├── backend/                    # Python + FastAPI + SQLAlchemy + Alembic + Celery + ONNX
+│   └── app/
+│       ├── core/               # config (.env), security (JWT & KIOSK_API_KEYS)
+│       ├── db/                 # session, base, pgvector setup
+│       ├── models/             # 9 model SQLAlchemy
+│       ├── schemas/            # skema Pydantic v2
+│       ├── api/v1/             # router REST API
+│       ├── services/           # MiniFASNet, InsightFace, attendance, storage, whatsapp
+│       └── workers/            # Celery app, tasks WA, Celery Beat (tidak hadir & auto-purge)
+├── nginx/                      # reverse proxy (/kiosk, /dashboard, /api) + SSL lokal
+├── storage/                    # bind mount lokal, HANYA diakses backend
+│   ├── attendance_photos/
+│   ├── face_references/
+│   └── spoofing_evidence/
+├── .env.example
+├── docker-compose.yml          # konfigurasi produksi (6 layanan)
+├── docker-compose.dev.yml      # konfigurasi hybrid dev (hanya db + redis)
+└── README.md
+```
+
+### Aturan Strict per Aplikasi
+- **`apps/kiosk`:**
+  - Wajib tetap ringan: **DILARANG** menginstal `shadcn/ui` atau mengimpor komponen dari `apps/dashboard`.
+  - Hanya memuat `CameraViewport`, `NisnKeypad`, dan `StatusOverlay` (hijau/merah + audio).
+  - Deteksi wajah di browser (`apps/kiosk/public/models/`) hanya sebagai *trigger* frame stabil, **bukan** pengenal identitas.
+  - Autentikasi menggunakan header `X-Kiosk-API-Key` (tanpa login guru).
+- **`apps/dashboard`:**
+  - Gunakan `shadcn/ui` dan struktur folder berbasis fitur: `auth/`, `piket/`, `patroli-nisn/`, `spoofing-logs/`, `notifications/`, `reports/`, `master-data/`, `face-enrollment/`, `settings/`.
+  - Autentikasi menggunakan Bearer JWT dengan role `admin` atau `guru_piket`.
+- **`backend`:**
+  - Wajib **FastAPI**, **SQLAlchemy**, **Alembic**, **Celery + Redis**, **Celery Beat**. Jangan ganti ke RQ, APScheduler, atau `face_recognition`.
+  - Wajib **MiniFASNet (ensemble V2 + V1SE, format ONNX)** dan **InsightFace (`buffalo_sc` atau `buffalo_s`, format ONNX)** di atas **ONNX Runtime (CPU)**. Tidak ada proses *retraining* model.
+
+---
+
+## 3. Lingkungan Pengembangan Lokal (Mode Hybrid)
+
+Pengembangan dilakukan dalam mode **Hybrid** agar iterasi cepat:
+1. **Jalankan di Docker (`docker-compose.dev.yml`):** hanya layanan `db` (PostgreSQL + ekstensi `pgvector`) dan `redis`.
+2. **Jalankan di terminal lokal:**
+   - Backend API: `uvicorn app.main:app --reload` (di dalam virtualenv Python).
+   - Worker & Scheduler (saat menguji fase notifikasi/penjadwal): `celery -A app.workers.celery_app worker` dan `celery -A app.workers.celery_app beat`.
+   - Frontend Kiosk & Dashboard: `npm run dev` pada masing-masing direktori app.
+3. **Produksi (`docker-compose.yml`):** tetap wajib mendefinisikan lengkap 6 layanan (`db`, `redis`, `backend`, `worker`, `scheduler`, `nginx`) untuk deployment di Server Lokal (Mini-PC) + SSL lokal.
+
+---
+
+## 4. Garis Merah Arsitektur & Keamanan (HARAM DILANGGAR)
+
+### A. Komunikasi & Akses File
+- **Tanpa WebSocket:** Kiosk ↔ Backend hanya menggunakan HTTP POST biasa.
+- **Proteksi Folder `storage/`:** Nginx **DILARANG** mengekspos folder `storage/` secara statis. Semua foto (`attendance_photos/`, `face_references/`, `spoofing_evidence/`) hanya boleh disajikan melalui endpoint backend yang dilindungi autentikasi JWT.
+
+### B. Alur Biometrik & Anti-Spoofing
+- **Urutan Mutlak:** MiniFASNet ONNX **WAJIB** dijalankan **sebelum** InsightFace ONNX.
+- **Penanganan Spoofing:**
+  - Jika skor melewati `spoofing_threshold` (indikasi layar HP/foto cetak): simpan foto ke `storage/spoofing_evidence/`, tulis baris baru ke `spoofing_logs` (menggunakan `kiosk_id` hasil pemetaan `X-Kiosk-API-Key` dan `spoofing_score` mentah), lalu kembalikan instruksi blokir ke Kiosk.
+  - Kiosk **WAJIB memblokir tombol "Input NISN"**, menampilkan layar merah peringatan, dan mengarahkan siswa ke Guru Piket.
+- **Penanganan Wajah Asli Gagal Dikenali:** Hanya jika MiniFASNet menyatakan wajah asli tetapi InsightFace tidak menemukan kecocokan di `pgvector`, API mengembalikan status gagal kenali dan Kiosk menampilkan tombol **"Input NISN"**.
+
+### C. Integritas Skema Database (9 Tabel)
+Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
+1. `teachers`, `classes`, `students`, `guardians`, `face_data`, `attendance`, `notifications`, `spoofing_logs`, `settings`.
+2. **`face_data.face_embedding`:** wajib tipe `VECTOR` (`pgvector`), bukan `JSONB`.
+3. **`attendance.status`:** wajib `ENUM('tepat_waktu', 'terlambat', 'tidak_hadir')`.
+4. **`attendance` kolom wajib `nullable`:** `jam_masuk`, `metode`, `menit_terlambat`, `foto_bukti_url`, `dicatat_oleh`, `catatan`.
+5. **`notifications.tipe`:** wajib `ENUM('terlambat', 'tidak_hadir')` (tanpa `'susulan'`). Kolom `attendance_id`, `error_message`, `dikirim_pada` bersifat `nullable`.
+6. **`spoofing_logs`:** **TIDAK** memiliki `student_id`. Kolom `ditindak_oleh` dan `catatan` bersifat `nullable`.
+
+### D. Pemisahan Sumber Konfigurasi (`.env` vs Tabel `settings`)
+- **Hanya di `.env` (Rahasia & Infrastruktur — dilarang diinput lewat UI):**
+  - Kredensial PostgreSQL & URL Redis.
+  - `SECRET_KEY` JWT.
+  - `KIOSK_API_KEYS` (JSON mapping per perangkat, mis. `{"kiosk-1": "key1", "kiosk-2": "key2"}`).
+  - Token akses rahasia **WhatsApp Cloud API (Meta)**.
+- **Hanya di Tabel `settings` (Dikelola Admin di UI):**
+  - `jam_batas_terlambat`, `grace_period_menit`, `jam_buka_gerbang`, `jam_tutup_gerbang`, `hari_aktif_sekolah`, `mode_libur`, `spoofing_threshold`, `batas_kirim_tidak_hadir`, `whatsapp_phone_number_id`, `whatsapp_template_ids`.
+
+### E. WhatsApp Cloud API & Kepatuhan UU PDP No. 27/2022
+- **WhatsApp Resmi Only:** Dilarang menulis integrasi Fonnte atau Wablas. Gunakan endpoint resmi Graph API Meta (template pesan kategori Utility).
+- **Rem Hari Libur:** Penjadwal Celery Beat wajib mengecek `hari_aktif_sekolah` dan `mode_libur == false` sebelum menandai `tidak_hadir` dan mengantrekan pesan WA.
+- **Redaksi Lunak:** Pesan tidak hadir wajib berbunyi lunak (mengakomodasi siswa yang sudah izin/sakit ke sekolah).
+- **Penghapusan Biometrik Permanen:** Ketika `students.status_aktif` diubah menjadi `false` (lulus/keluar), sistem **WAJIB menghapus permanen** seluruh baris `face_data` milik siswa tersebut beserta berkas fisiknya di `storage/face_references/`.
+- **Auto-Purge Berkala:** Sediakan task terjadwal (dan pemicu aman untuk admin) guna menghapus berkas fisik di `storage/attendance_photos/` dan `storage/spoofing_evidence/` setiap akhir semester serta mengosongkan (`NULL`) kolom `foto_bukti_url` terkait tanpa menghapus metadata rekam kehadiran/log.
+- **Minimisasi Kiosk:** Kiosk dilarang menampilkan NISN, foto referensi, atau data siswa lain selain umpan balik nama & status kehadiran saat itu.
+
+---
+
+## 5. Larangan Jalan Pintas (*Anti-Laziness Rules*)
+
+1. **Dilarang Memalsukan AI:** Jangan mengganti inferensi MiniFASNet atau InsightFace dengan fungsi *dummy* / `return True` permanen. Gunakan ONNX Runtime sungguhan; jika berkas model `.onnx` belum tersedia di repo, sediakan skrip utilitas pengunduh/verifikasi model beserta instruksi jelasnya di `README.md`.
+2. **Dilarang Bypass Migrasi:** Setiap perubahan model SQLAlchemy **wajib** disertai file migrasi Alembic baru. Jangan mengandalkan `Base.metadata.create_all()` di kode produksi.
+3. **Dilarang Meninggalkan Stub:** Jangan menulis `TODO`, `pass`, atau placeholder kosong pada endpoint/komponen yang menjadi bagian dari tiket aktif.
+4. **Dilarang Lintas Tiket:** Kerjakan **satu tiket** di `issue.md` per sesi sesuai urutan dependensi. Jangan melompat atau memodifikasi fitur tiket lain yang tidak relevan.
+
+---
+
+## 6. Protokol Kerja & *Definition of Done* (DoD)
+
+### Alur Kerja Wajib Setiap Tiket
+1. **Baca Konteks:** Baca tiket target di `issue.md` dan periksa file eksisting sebelum menulis kode.
+2. **Implementasi Terfokus:** Tulis kode yang bersih, terketik kuat (*strict TypeScript* di frontend, *type hints + Pydantic v2* di backend).
+3. **Verifikasi Wajib (DoD):** Tiket **BELUM dianggap selesai** sebelum seluruh pengecekan yang relevan di bawah ini lulus tanpa error:
+   - **Perubahan Database / Backend:**
+     - Migrasi Alembic berjalan mulus terhadap PostgreSQL Docker lokal: `alembic upgrade head`.
+     - Aplikasi backend dapat dimuat tanpa error sintaks/impor (mis. `python -c "from app.main import app"` dan/atau verifikasi endpoint hidup).
+   - **Perubahan `apps/kiosk`:**
+     - `npx tsc --noEmit` lulus (0 error).
+     - `npm run build` lulus (0 error).
+   - **Perubahan `apps/dashboard`:**
+     - `npx tsc --noEmit` lulus (0 error).
+     - `npm run build` lulus (0 error).
+4. **Catat Progres:** Centang kotak (`[x]`) pada tiket yang telah lulus DoD di `issue.md` dan berikan ringkasan singkat file yang dibuat/diubah beserta bukti output verifikasi.
