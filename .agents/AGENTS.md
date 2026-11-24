@@ -1,6 +1,6 @@
 # AGENTS.md — Panduan & Aturan Eksekusi Proyek Absensi Kiosk SMAN 3 Bontang
 
-Dokumen ini adalah **konstitusi kerja wajib** bagi AI coding agent (Antigravity) dan developer. Setiap perubahan kode harus mematuhi seluruh aturan di bawah ini tanpa terkecuali.
+Dokumen ini adalah **konstitusi kerja wajib** bagi seluruh AI coding agent (Antigravity, OpenCode, Cursor, atau model lainnya) dan developer. Setiap perubahan kode harus mematuhi seluruh aturan di bawah ini tanpa terkecuali.
 
 ---
 
@@ -8,8 +8,10 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi AI coding agent (Antigravity)
 
 - **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin, serta notifikasi WhatsApp Cloud API resmi (Meta).
 - **Dokumen Acuan:**
-  1. `PRD.md` — spesifikasi fungsional, alur, arsitektur, dan skema database yang sudah *freeze*.
-  2. `issue.md` — daftar tiket eksekusi berurutan.
+  1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database yang sudah *freeze*.
+  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk 16 tiket eksekusi berurutan.
+  3. `task-instruction.md` (*Read-Only*) — pintu masuk universal, protokol *bootstrapping*, dan format estafet antar-model.
+  4. `.agents/tasklist.md` (*Read-Write*) — satu-satunya buku log progres dan catatan estafet (*handoff*) antar-sesi/model.
 - **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
   - Jangan membuat fitur absensi kelas / per mata pelajaran (tetap manual kertas).
   - Jangan menambahkan status `sakit`, `izin`, atau `dispensasi` ke database.
@@ -22,6 +24,8 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi AI coding agent (Antigravity)
 
 ```text
 absensi-kiosk-sekolah/
+├── .agents/
+│   └── tasklist.md             # buku log progres & estafet (Read-Write)
 ├── apps/
 │   ├── kiosk/                  # React + TypeScript + Vite + Tailwind (TANPA shadcn/ui)
 │   └── dashboard/              # React + TypeScript + Vite + Tailwind + shadcn/ui
@@ -39,6 +43,10 @@ absensi-kiosk-sekolah/
 │   ├── attendance_photos/
 │   ├── face_references/
 │   └── spoofing_evidence/
+├── AGENTS.md                   # konstitusi & aturan keras (Read-Only)
+├── PRD.md                      # spesifikasi produk (Read-Only)
+├── issue.md                    # rincian 16 tiket (Read-Only)
+├── task-instruction.md         # panduan estafet antar-model (Read-Only)
 ├── .env.example
 ├── docker-compose.yml          # konfigurasi produksi (6 layanan)
 ├── docker-compose.dev.yml      # konfigurasi hybrid dev (hanya db + redis)
@@ -88,7 +96,7 @@ Pengembangan dilakukan dalam mode **Hybrid** agar iterasi cepat:
 ### C. Integritas Skema Database (9 Tabel)
 Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 1. `teachers`, `classes`, `students`, `guardians`, `face_data`, `attendance`, `notifications`, `spoofing_logs`, `settings`.
-2. **`face_data.face_embedding`:** wajib tipe `VECTOR` (`pgvector`), bukan `JSONB`.
+2. **`face_data.face_embedding`:** wajib tipe `VECTOR(512)` (`pgvector`), bukan `JSONB`.
 3. **`attendance.status`:** wajib `ENUM('tepat_waktu', 'terlambat', 'tidak_hadir')`.
 4. **`attendance` kolom wajib `nullable`:** `jam_masuk`, `metode`, `menit_terlambat`, `foto_bukti_url`, `dicatat_oleh`, `catatan`.
 5. **`notifications.tipe`:** wajib `ENUM('terlambat', 'tidak_hadir')` (tanpa `'susulan'`). Kolom `attendance_id`, `error_message`, `dikirim_pada` bersifat `nullable`.
@@ -99,8 +107,8 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
   - Kredensial PostgreSQL & URL Redis.
   - `SECRET_KEY` JWT.
   - `KIOSK_API_KEYS` (JSON mapping per perangkat, mis. `{"kiosk-1": "key1", "kiosk-2": "key2"}`).
-  - Token akses rahasia **WhatsApp Cloud API (Meta)**.
-- **Hanya di Tabel `settings` (Dikelola Admin di UI):**
+  - Token akses rahasia **WhatsApp Cloud API (Meta)** (`WHATSAPP_ACCESS_TOKEN`).
+- **Hanya di Tabel `settings` (10 kunci wajib dikelola Admin di UI):**
   - `jam_batas_terlambat`, `grace_period_menit`, `jam_buka_gerbang`, `jam_tutup_gerbang`, `hari_aktif_sekolah`, `mode_libur`, `spoofing_threshold`, `batas_kirim_tidak_hadir`, `whatsapp_phone_number_id`, `whatsapp_template_ids`.
 
 ### E. WhatsApp Cloud API & Kepatuhan UU PDP No. 27/2022
@@ -118,23 +126,26 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 1. **Dilarang Memalsukan AI:** Jangan mengganti inferensi MiniFASNet atau InsightFace dengan fungsi *dummy* / `return True` permanen. Gunakan ONNX Runtime sungguhan; jika berkas model `.onnx` belum tersedia di repo, sediakan skrip utilitas pengunduh/verifikasi model beserta instruksi jelasnya di `README.md`.
 2. **Dilarang Bypass Migrasi:** Setiap perubahan model SQLAlchemy **wajib** disertai file migrasi Alembic baru. Jangan mengandalkan `Base.metadata.create_all()` di kode produksi.
 3. **Dilarang Meninggalkan Stub:** Jangan menulis `TODO`, `pass`, atau placeholder kosong pada endpoint/komponen yang menjadi bagian dari tiket aktif.
-4. **Dilarang Lintas Tiket:** Kerjakan **satu tiket** di `issue.md` per sesi sesuai urutan dependensi. Jangan melompat atau memodifikasi fitur tiket lain yang tidak relevan.
+4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 16 tiket di `.agents/tasklist.md`.
 
 ---
 
 ## 6. Protokol Kerja & *Definition of Done* (DoD)
 
 ### Alur Kerja Wajib Setiap Tiket
-1. **Baca Konteks:** Baca tiket target di `issue.md` dan periksa file eksisting sebelum menulis kode.
+1. **Baca Konteks (*Bootstrapping*):** Baca `.agents/tasklist.md` terlebih dahulu untuk mengetahui `Tiket Berikutnya` dan catatan estafet sesi sebelumnya, lalu baca rincian tiket target di `issue.md` dan periksa file eksisting sebelum menulis kode.
 2. **Implementasi Terfokus:** Tulis kode yang bersih, terketik kuat (*strict TypeScript* di frontend, *type hints + Pydantic v2* di backend).
-3. **Verifikasi Wajib (DoD):** Tiket **BELUM dianggap selesai** sebelum seluruh pengecekan yang relevan di bawah ini lulus tanpa error:
+3. **Verifikasi Wajib (DoD):** Tiket **BELUM dianggap selesai** sebelum seluruh pengecekan yang relevan di bawah ini lulus dengan **0 error**:
    - **Perubahan Database / Backend:**
      - Migrasi Alembic berjalan mulus terhadap PostgreSQL Docker lokal: `alembic upgrade head`.
-     - Aplikasi backend dapat dimuat tanpa error sintaks/impor (mis. `python -c "from app.main import app"` dan/atau verifikasi endpoint hidup).
+     - Aplikasi backend dapat dimuat tanpa error sintaks/impor: `python -c "from app.main import app"`.
+     - Khusus Fase 3 & 4 (Celery): `python -c "from app.workers.celery_app import celery_app"`.
    - **Perubahan `apps/kiosk`:**
      - `npx tsc --noEmit` lulus (0 error).
      - `npm run build` lulus (0 error).
    - **Perubahan `apps/dashboard`:**
      - `npx tsc --noEmit` lulus (0 error).
      - `npm run build` lulus (0 error).
-4. **Catat Progres:** Centang kotak (`[x]`) pada tiket yang telah lulus DoD di `issue.md` dan berikan ringkasan singkat file yang dibuat/diubah beserta bukti output verifikasi.
+   - **Konfigurasi Produksi (`ISSUE-16`):**
+     - `docker compose config` lulus validasi sintaks (0 error).
+4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/16 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.

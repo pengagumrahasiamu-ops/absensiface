@@ -15,7 +15,7 @@ Dokumen ini adalah **pintu masuk wajib** bagi setiap AI coding agent (Antigravit
 | `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-16`. |
 | `.agents/tasklist.md` | **Read-Write** | Satu-satunya buku absen progres dan catatan estafet (*handoff*) antar-model. |
 
-> **Catatan:** Proyek ini **tidak menggunakan** `design.md`. Seluruh arahan antarmuka (Kiosk kontras tinggi tanpa `shadcn/ui`, Dashboard dengan `shadcn/ui` berbasis fitur) mengacu langsung pada `PRD.md` dan `agents.md`.
+> **Catatan:** Proyek ini **tidak menggunakan** `design.md`. Seluruh arahan antarmuka (Kiosk kontras tinggi tanpa `shadcn/ui`, Dashboard dengan `shadcn/ui` berbasis fitur) mengacu langsung pada `PRD.md` dan `AGENTS.md`.
 
 ---
 
@@ -27,7 +27,7 @@ Sebelum menulis atau mengubah satu baris kode pun, kamu **WAJIB** menjalankan ur
    - Nilai `Tiket Berikutnya` yang harus dikerjakan.
    - `Catatan Global` terkait kondisi repositori/lingkungan lokal.
    - Catatan estafet dari tiket terakhir yang selesai (file yang baru dibuat, perubahan `.env`, atau peringatan khusus).
-2. **Baca `agents.md`** untuk mematuhi seluruh garis merah arsitektur (mode Hybrid, urutan MiniFASNet sebelum InsightFace, tanpa WebSocket, pemisahan `.env` vs tabel `settings`, dan larangan *mock* permanen).
+2. **Baca `AGENTS.md`** untuk mematuhi seluruh garis merah arsitektur (mode Hybrid, urutan MiniFASNet sebelum InsightFace, tanpa WebSocket, pemisahan `.env` vs tabel `settings`, dan larangan *mock* permanen).
 3. **Baca rincian tiket aktif di `issue.md`** (hanya tiket yang sedang ditunjuk `Tiket Berikutnya`) beserta bagian terkait di `PRD.md`.
 4. **Periksa file eksisting** di repositori sebelum membuat atau memodifikasi kode.
 

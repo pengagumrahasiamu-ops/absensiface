@@ -2,7 +2,9 @@
 
 > **ATURAN KETAT:** Daftar 16 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
 > Agen AI **dilarang** menambah, menghapus, menggabung, atau mengubah nomor/judul tiket.
-> Baca `task-instruction.md` dan `agents.md` sebelum memulai.
+> Baca `task-instruction.md` dan `AGENTS.md` sebelum memulai.
+
+---
 
 ## Status Proyek Saat Ini
 
