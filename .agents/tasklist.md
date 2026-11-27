@@ -8,11 +8,11 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `1/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-02`
+- **Progres:** `3/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-04`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-28`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
-- **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem) agar kompatibel dengan psycopg, pgvector, dan ONNX Runtime pada tiket selanjutnya.`
+- **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
 
 ---
 
@@ -24,17 +24,17 @@
   - **Migrasi / `.env`:** `.env.example` dibuat (`APP_ENV`, `CORS_ORIGINS`, `POSTGRES_*`, `DATABASE_URL`, `REDIS_*`, `SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `KIOSK_API_KEYS`, `WHATSAPP_ACCESS_TOKEN`, `STORAGE_ROOT` — tanpa `whatsapp_phone_number_id`/`whatsapp_template_ids`); salinan `.env` lokal dibuat & di-ignore git.
   - **Catatan estafet:** PostgreSQL `pgvector/pgvector:pg16` aktif di port `5432` (`DATABASE_URL` memakai skema `postgresql+psycopg://`), Redis aktif di port `6379`. Virtualenv backend memakai Python 3.12.10 di `backend/.venv`. `apps/kiosk` (port `5173`, tanpa `shadcn/ui`) dan `apps/dashboard` (port `5174`, siap `shadcn/ui` dengan alias `@/*` & `src/lib/utils.ts`) sudah terpasang Tailwind CSS v4 + TypeScript strict. Lanjut `ISSUE-02` untuk SQLAlchemy, migrasi Alembic 9 tabel + `pgvector`, dan seeder awal.
 
-- [ ] **ISSUE-02:** Skema 9 Tabel SQLAlchemy, Migrasi Alembic, & Seeder Awal *(Dep: ISSUE-01)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-02:** Skema 9 Tabel SQLAlchemy, Migrasi Alembic, & Seeder Awal *(Dep: ISSUE-01)*
+  - **File dibuat/diubah:** `backend/requirements.txt`, `backend/alembic.ini`, `backend/alembic/{env.py,script.py.mako}`, `backend/alembic/versions/0001_initial_schema.py`, `backend/app/db/{__init__.py,base.py,session.py,seed.py}`, `backend/app/models/{__init__.py,enums.py,teacher.py,school_class.py,student.py,guardian.py,face_data.py,attendance.py,notification.py,spoofing_log.py,setting.py}`
+  - **Verifikasi DoD:** `alembic upgrade head` (revisi `0001` — LULUS), `alembic check` (0 drift — LULUS), `python -m app.db.seed` dijalankan 2x (`2,10` lalu `0,0` idempoten — LULUS), audit skema PostgreSQL langsung (`9` tabel, ekstensi `vector`, `face_embedding = vector(512)`, `spoofing_logs` tanpa `student_id`, seluruh kolom nullable & enum sesuai PRD — LULUS), `python -c "from app.main import app"` (LULUS)
+  - **Migrasi / `.env`:** Revisi Alembic `0001` (`0001_initial_schema.py` dengan `CREATE EXTENSION IF NOT EXISTS vector;` + indeks HNSW cosine `ix_face_data_embedding_hnsw`). `.env` lokal memakai `POSTGRES_PORT=5433` agar tidak bentrok dengan PostgreSQL bawaan Windows di port `5432` (`.env.example` tetap default `5432`).
+  - **Catatan estafet:** Akun seeder awal (hash `bcrypt`): admin `admin@sman3bontang.sch.id` / `AdminSman3!2026`, guru piket `piket@sman3bontang.sch.id` / `PiketSman3!2026`. 10 kunci wajib tabel `settings` sudah terisi. `spoofing_logs.foto_bukti_url` dibuat `nullable=True` agar kompatibel dengan auto-purge akhir semester UU PDP di `ISSUE-15`. Lanjut `ISSUE-03` untuk JWT (`bcrypt` sudah terpasang), `verify_kiosk_key`, `storage_service`, dan endpoint media terproteksi JWT.
 
-- [ ] **ISSUE-03:** Autentikasi (JWT & `KIOSK_API_KEYS`) + Layanan Media Terproteksi *(Dep: ISSUE-02)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-03:** Autentikasi (JWT & `KIOSK_API_KEYS`) + Layanan Media Terproteksi *(Dep: ISSUE-02)*
+  - **File dibuat/diubah:** `backend/requirements.txt`, `backend/app/core/security.py`, `backend/app/schemas/{__init__.py,auth.py}`, `backend/app/services/storage_service.py`, `backend/app/api/v1/{auth.py,media.py,router.py}`, `backend/app/db/seed.py`
+  - **Verifikasi DoD:** `alembic upgrade head` & `alembic check` (LULUS), `python -c "from app.main import app"` (seluruh route `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/media/{category}/{filename}` terdaftar — LULUS), uji fungsional `TestClient` login admin/guru_piket, `/auth/me`, `verify_kiosk_key`, `StorageService` + proteksi *path traversal*, & media JWT (LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru. Dependensi ditambahkan: `PyJWT`, `email-validator`, `python-multipart`, `httpx`.
+  - **Catatan estafet:** Fase 0 selesai! Dependency siap pakai di `app.core.security`: `get_current_user`, `require_admin`, `require_staff`, `require_roles(...)`, dan `verify_kiosk_key` (mengembalikan `kiosk_id` hasil pemetaan `KIOSK_API_KEYS`). Layanan penyimpanan `storage_service` (`StorageCategory`: `attendance_photos`, `face_references`, `spoofing_evidence`) menyimpan path relatif `category/filename` dengan helper `build_media_url()` dan `delete_by_stored_path()`. Lanjut `ISSUE-04` (Fase 1) untuk layanan biometrik ONNX (MiniFASNet V2+V1SE + InsightFace + `pgvector`).
 
 ---
 
