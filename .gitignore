@@ -1,0 +1,55 @@
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local storage media (only keep directory placeholders)
+storage/attendance_photos/*
+!storage/attendance_photos/.gitkeep
+storage/face_references/*
+!storage/face_references/.gitkeep
+storage/spoofing_evidence/*
+!storage/spoofing_evidence/.gitkeep
+
+# Large AI / ONNX model weights & caches
+*.onnx
+*.pt
+*.pth
+*.bin
+*.weights
+backend/models/
+backend/models_cache/
+apps/kiosk/public/models/*
+!apps/kiosk/public/models/.gitkeep
+
+# Local SSL certs & backups
+nginx/certs/*
+!nginx/certs/.gitkeep
+backups/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Vite / TypeScript
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
