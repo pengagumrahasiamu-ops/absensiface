@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Absensi Kiosk SMAN 3 Bontang"
     APP_ENV: str = "development"
+    SCHOOL_TIMEZONE: str = "Asia/Makassar"
     CORS_ORIGINS: list[str] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://localhost:5174"]
     )

@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `4/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-05`
+- **Progres:** `5/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-06`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-29`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -46,11 +46,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi baru. Dependensi ditambahkan: `onnxruntime`, `opencv-python-headless`, `numpy`. Konfigurasi opsional ber-default di `config.py`: `MODELS_DIR=./backend/models`, `INSIGHTFACE_MODEL_PACK=buffalo_sc` (dapat diubah ke `buffalo_s`), `FACE_MATCH_MAX_COSINE_DISTANCE=0.45`. Bobot `.onnx` lokal tersimpan di `backend/models/` (terabaikan oleh `.gitignore`).
   - **Catatan estafet:** Singleton siap pakai: `antispoof_service` (`evaluate(image_bgr, bbox, db=db) -> AntiSpoofResult`, ensemble V2 2.7x + V1SE 4.0x) dan `face_service` (`detect_primary_face(image_bgr)`, `extract_embedding(image_bgr, face)`, `match_embedding(db, embedding)`) serta helper `decode_image_bytes(bytes)`. Pada `ISSUE-05`, jalankan `detect_primary_face` -> WAJIB `antispoof_service.evaluate(...)` terlebih dahulu sebelum `extract_embedding` + `match_embedding` agar sesuai urutan mutlak `AGENTS.md` §4B.
 
-- [ ] **ISSUE-05:** Endpoint Kiosk Scan Wajah, Logika `grace_period_menit`, & `spoofing_logs` *(Dep: ISSUE-04)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-05:** Endpoint Kiosk Scan Wajah, Logika `grace_period_menit`, & `spoofing_logs` *(Dep: ISSUE-04)*
+  - **File dibuat/diubah:** `backend/app/core/config.py`, `backend/app/schemas/{__init__.py,kiosk.py}`, `backend/app/services/attendance_service.py`, `backend/app/api/v1/{kiosk.py,router.py}`
+  - **Verifikasi DoD:** `alembic upgrade head` & `alembic check` (0 drift — LULUS), `python -c "from app.main import app"` + validasi OpenAPI `/api/v1/kiosk/scan-face` tanpa kebocoran NISN/foto referensi (LULUS), uji `TestClient` end-to-end (401 key salah, 403 di luar jam gerbang, grace period `07:05` tepat waktu vs `07:05:01` terlambat, spoofing menyimpan `spoofing_logs` dengan `kiosk_id` & `block_nisn=true` tanpa menjalankan InsightFace, `unrecognized` → `allow_nisn=true`, `matched` → `attendance` + foto bukti, duplikasi harian → `already_recorded`, & hook keterlambatan — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi baru. Ditambahkan pengaturan opsional ber-default `SCHOOL_TIMEZONE=Asia/Makassar` (WITA, SMAN 3 Bontang) di `config.py`.
+  - **Catatan estafet:** Endpoint `POST /api/v1/kiosk/scan-face` (`multipart/form-data` field `image`, header `X-Kiosk-API-Key`) siap dipakai `apps/kiosk` pada `ISSUE-06`, mengembalikan `result` ∈ `{matched, already_recorded, unrecognized, spoofing_detected, no_face_detected}`, `block_nisn`, `allow_nisn`, `student_name`, `status`, `jam_masuk`, `menit_terlambat`. Layanan `attendance_service.record_gate_attendance(...)` dan `register_late_notification_hook(...)` siap dipakai ulang oleh `ISSUE-07` (NISN), `ISSUE-08` (manual), dan `ISSUE-11` (Celery WA). Lanjut `ISSUE-06` untuk antarmuka `apps/kiosk` Fase 1.
 
 - [ ] **ISSUE-06:** Aplikasi `apps/kiosk` Fase 1 (Kamera, Trigger Wajah Lokal, & Status Overlay) *(Dep: ISSUE-05)*
   - **File dibuat/diubah:** `-`
