@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `5/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-06`
+- **Progres:** `6/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-07`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-29`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -52,11 +52,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi baru. Ditambahkan pengaturan opsional ber-default `SCHOOL_TIMEZONE=Asia/Makassar` (WITA, SMAN 3 Bontang) di `config.py`.
   - **Catatan estafet:** Endpoint `POST /api/v1/kiosk/scan-face` (`multipart/form-data` field `image`, header `X-Kiosk-API-Key`) siap dipakai `apps/kiosk` pada `ISSUE-06`, mengembalikan `result` ∈ `{matched, already_recorded, unrecognized, spoofing_detected, no_face_detected}`, `block_nisn`, `allow_nisn`, `student_name`, `status`, `jam_masuk`, `menit_terlambat`. Layanan `attendance_service.record_gate_attendance(...)` dan `register_late_notification_hook(...)` siap dipakai ulang oleh `ISSUE-07` (NISN), `ISSUE-08` (manual), dan `ISSUE-11` (Celery WA). Lanjut `ISSUE-06` untuk antarmuka `apps/kiosk` Fase 1.
 
-- [ ] **ISSUE-06:** Aplikasi `apps/kiosk` Fase 1 (Kamera, Trigger Wajah Lokal, & Status Overlay) *(Dep: ISSUE-05)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-06:** Aplikasi `apps/kiosk` Fase 1 (Kamera, Trigger Wajah Lokal, & Status Overlay) *(Dep: ISSUE-05)*
+  - **File dibuat/diubah:** `apps/kiosk/package.json`, `apps/kiosk/.env.example`, `apps/kiosk/scripts/setup-face-models.mjs`, `apps/kiosk/src/lib/{kioskApi.ts,audioFeedback.ts,faceDetector.ts}`, `apps/kiosk/src/components/{CameraViewport.tsx,StatusOverlay.tsx}`, `apps/kiosk/src/App.tsx`, `README.md`
+  - **Verifikasi DoD:** `npm run setup:models --prefix apps/kiosk` (`blaze_face_short_range.tflite` 224.4 KB + WASM lokal — LULUS), `npx tsc --noEmit` di `apps/kiosk` (0 error — LULUS), `npm run build` di `apps/kiosk` (`dist/models/*` ikut terbundel — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi DB. Ditambahkan `apps/kiosk/.env.example` (`VITE_KIOSK_API_KEY`, `VITE_API_BASE_URL`). Aset lokal `apps/kiosk/public/models/*` terabaikan oleh `.gitignore`.
+  - **Catatan estafet:** Fase 1 selesai! `apps/kiosk` tetap ringan tanpa `shadcn/ui` dan tanpa impor dari `apps/dashboard`. Deteksi wajah lokal MediaPipe (`public/models/`) hanya bertindak sebagai trigger frame stabil ~0.5 detik sebelum HTTP POST ke `/api/v1/kiosk/scan-face` (tanpa WebSocket). Saat `spoofing_detected` / `block_nisn=true`, `StatusOverlay` merah memblokir tombol Input NISN dan mengarahkan ke Guru Piket; saat `unrecognized` atau timeout ±3 detik, tombol besar **"Input NISN"** tampil (handler `handleOpenNisnFallback` siap disambungkan ke `NisnKeypad` + endpoint `POST /api/v1/kiosk/attendance-nisn` pada `ISSUE-07`). Lanjut `ISSUE-07` (Fase 2).
 
 ---
 

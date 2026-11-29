@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "setup:models": "node scripts/setup-face-models.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

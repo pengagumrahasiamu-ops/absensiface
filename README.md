@@ -43,7 +43,16 @@ Sistem pencatatan **bukti fisik masuk gerbang** untuk SMAN 3 Bontang dengan 2 un
    - `backend/models/insightface/buffalo_sc/det_500m.onnx`
    - `backend/models/insightface/buffalo_sc/w600k_mbf.onnx`
 
-5. **Jalankan Backend API & Frontend:**
+5. **Siapkan Aset Model Deteksi Wajah Lokal Kiosk (Offline LAN):**
+   ```bash
+   cd apps/kiosk
+   npm install
+   npm run setup:models
+   cp .env.example .env.local
+   ```
+   Perintah `npm run setup:models` menyalin runtime WASM MediaPipe dan mengunduh `blaze_face_short_range.tflite` (~224 KB) ke `apps/kiosk/public/models/` agar kiosk berjalan 100% offline di jaringan LAN sekolah. Sesuaikan `VITE_KIOSK_API_KEY` di `apps/kiosk/.env.local` dengan `KIOSK_API_KEYS` di `.env` root.
+
+6. **Jalankan Backend API & Frontend:**
    - Backend: `uvicorn app.main:app --reload` (di `backend/`)
    - Kiosk: `npm run dev` (di `apps/kiosk/`, port `5173`)
    - Dashboard: `npm run dev` (di `apps/dashboard/`, port `5174`)
