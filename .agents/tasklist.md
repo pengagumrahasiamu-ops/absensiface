@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `8/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-09`
+- **Progres:** `9/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-10`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-30`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -74,11 +74,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
   - **Catatan estafet:** Fondasi `apps/dashboard` lengkap (`shadcn/ui` Tailwind v4, `react-router-dom`, `AuthProvider` + `ProtectedRoute` berbasis role `admin`/`guru_piket`, `DashboardLayout` dengan pemisahan menu Operasional vs Administrasi Admin, serta `apiClient.ts` + helper `fetchProtectedMediaBlobUrl()` siap dipakai `ISSUE-09` & `ISSUE-10` untuk memuat foto via JWT). Fitur Verifikasi Manual Piket (`/piket`) dan Riwayat Manual aktif penuh. Lanjut `ISSUE-09` untuk Patroli NISN (audit foto berdampingan & Tolak/Batalkan).
 
-- [ ] **ISSUE-09:** Fitur Patroli NISN (Audit Foto Berdampingan & Tolak/Batalkan) *(Dep: ISSUE-07, ISSUE-08)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-09:** Fitur Patroli NISN (Audit Foto Berdampingan & Tolak/Batalkan) *(Dep: ISSUE-07, ISSUE-08)*
+  - **File dibuat/diubah:** `backend/app/services/attendance_service.py`, `backend/app/schemas/{__init__.py,patroli_nisn.py}`, `backend/app/api/v1/{patroli_nisn.py,router.py}`, `apps/dashboard/src/components/ProtectedImage.tsx`, `apps/dashboard/src/features/patroli-nisn/{api.ts,PatroliNisnPage.tsx}`, `apps/dashboard/src/App.tsx`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` + validasi route `/api/v1/patroli-nisn*` (LULUS), uji `TestClient` end-to-end (401 unauth, list khusus `metode='nisn'` dengan URL media JWT `foto_kiosk_url` & `foto_referensi_url` terverifikasi, 400 tolak non-NISN, 200 reject mengembalikan status `tidak_hadir` + kosongkan `jam_masuk`/`menit_terlambat` + jejak audit `dicatat_oleh`/`catatan` + memicu `rejected_nisn_notification_hook`, 409 tolak ganda — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
+  - **Catatan estafet:** Komponen reusable `ProtectedImage` (`src/components/ProtectedImage.tsx`) sudah tersedia untuk memuat gambar terproteksi JWT dengan `URL.revokeObjectURL` otomatis — langsung siap dipakai pada `ISSUE-10` (Log Insiden Spoofing). Hook `attendance_service.register_rejected_nisn_notification_hook(...)` siap disambungkan ke antrean Celery WA `tidak_hadir` pada `ISSUE-11`. Lanjut `ISSUE-10` untuk fitur `spoofing_logs`.
 
 - [ ] **ISSUE-10:** Fitur Log Insiden Spoofing (`spoofing_logs`) *(Dep: ISSUE-05, ISSUE-08)*
   - **File dibuat/diubah:** `-`

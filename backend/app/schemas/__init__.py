@@ -5,6 +5,12 @@ from app.schemas.kiosk import (
     KioskScanFaceResponse,
     KioskScanResultType,
 )
+from app.schemas.patroli_nisn import (
+    PatroliNisnItem,
+    PatroliNisnListResponse,
+    PatroliNisnRejectRequest,
+    PatroliNisnRejectResponse,
+)
 from app.schemas.piket import (
     ManualAttendanceItem,
     ManualAttendanceRequest,
@@ -22,6 +28,10 @@ __all__ = [
     "ManualAttendanceItem",
     "ManualAttendanceRequest",
     "ManualHistoryResponse",
+    "PatroliNisnItem",
+    "PatroliNisnListResponse",
+    "PatroliNisnRejectRequest",
+    "PatroliNisnRejectResponse",
     "PiketStudentSearchItem",
     "PiketStudentSearchResponse",
     "TokenResponse",

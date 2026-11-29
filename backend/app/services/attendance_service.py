@@ -122,10 +122,40 @@ class AttendanceService:
     def __init__(self, timezone_name: str | None = None) -> None:
         self._timezone = ZoneInfo(timezone_name or settings.SCHOOL_TIMEZONE)
         self._late_notification_hook: LateNotificationHook | None = None
+        self._rejected_nisn_notification_hook: LateNotificationHook | None = None
 
     def register_late_notification_hook(self, hook: LateNotificationHook) -> None:
         """Mendaftarkan callback antrean notifikasi terlambat (disambung Celery pada Fase 3)."""
         self._late_notification_hook = hook
+
+    def register_rejected_nisn_notification_hook(
+        self, hook: LateNotificationHook
+    ) -> None:
+        """Mendaftarkan callback antrean notifikasi tidak_hadir saat Patroli NISN menolak."""
+        self._rejected_nisn_notification_hook = hook
+
+    def trigger_rejected_nisn_notification(
+        self,
+        db: Session,
+        attendance: Attendance,
+    ) -> bool:
+        """Memicu hook notifikasi tidak_hadir dengan rem hari aktif sekolah & mode_libur."""
+        schedule = self.get_schedule_settings(db)
+        if not self.is_school_notification_active(schedule, attendance.tanggal):
+            logger.info(
+                "Notifikasi penolakan Patroli NISN dilewati (hari libur / non-aktif) untuk attendance_id=%s",
+                attendance.id,
+            )
+            return False
+        if self._rejected_nisn_notification_hook is not None:
+            self._rejected_nisn_notification_hook(db, attendance)
+        else:
+            logger.info(
+                "Hook notifikasi tidak_hadir (Patroli NISN) siap untuk attendance_id=%s student_id=%s",
+                attendance.id,
+                attendance.student_id,
+            )
+        return True
 
     def now_school(self, override: datetime | None = None) -> datetime:
         if override is None:

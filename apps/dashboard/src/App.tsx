@@ -4,6 +4,7 @@ import ScheduledModulePage from "@/components/layout/ScheduledModulePage";
 import { AuthProvider } from "@/features/auth/authContext";
 import LoginPage from "@/features/auth/LoginPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
+import PatroliNisnPage from "@/features/patroli-nisn/PatroliNisnPage";
 import PiketPage from "@/features/piket/PiketPage";
 
 export default function App() {
@@ -19,16 +20,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>
               <Route path="/piket" element={<PiketPage />} />
-              <Route
-                path="/patroli-nisn"
-                element={
-                  <ScheduledModulePage
-                    title="Patroli NISN"
-                    ticket="ISSUE-09"
-                    description="Audit berdampingan foto jepretan kiosk jalur NISN dengan foto referensi siswa serta aksi Tolak / Batalkan."
-                  />
-                }
-              />
+              <Route path="/patroli-nisn" element={<PatroliNisnPage />} />
               <Route
                 path="/spoofing-logs"
                 element={
