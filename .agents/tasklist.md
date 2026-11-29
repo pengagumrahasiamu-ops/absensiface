@@ -8,9 +8,9 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `7/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-08`
-- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-29`
+- **Progres:** `8/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-09`
+- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-30`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
 
@@ -68,11 +68,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
   - **Catatan estafet:** Jalur cadangan NISN + jepretan foto bukti otomatis via `CameraViewportHandle.captureSnapshot()` selesai terhubung ke `POST /api/v1/kiosk/attendance-nisn`. Saat `nisn_not_found` (HTTP 404), `StatusOverlay` menampilkan instruksi *"Silakan menuju Guru Piket"*. Aturan anti-spoofing tetap utuh (`NisnKeypad` tidak bisa dibuka saat `block_nisn=true`). Aplikasi `apps/kiosk` kini lengkap (`CameraViewport`, `NisnKeypad`, `StatusOverlay`, tanpa `shadcn/ui`). Lanjut `ISSUE-08` untuk fondasi `apps/dashboard` (`shadcn/ui`, Auth JWT) & Verifikasi Manual Guru Piket.
 
-- [ ] **ISSUE-08:** Fondasi `apps/dashboard` (`shadcn/ui`, Auth) & Verifikasi Manual Guru Piket *(Dep: ISSUE-03, ISSUE-05)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-08:** Fondasi `apps/dashboard` (`shadcn/ui`, Auth) & Verifikasi Manual Guru Piket *(Dep: ISSUE-03, ISSUE-05)*
+  - **File dibuat/diubah:** `backend/app/schemas/{__init__.py,piket.py}`, `backend/app/api/v1/{piket.py,router.py}`, `apps/dashboard/{package.json,components.json}`, `apps/dashboard/src/{index.css,App.tsx}`, `apps/dashboard/src/lib/apiClient.ts`, `apps/dashboard/src/components/ui/{button,input,label,textarea,card,badge,dialog,tabs,table,alert}.tsx`, `apps/dashboard/src/components/layout/{DashboardLayout,ScheduledModulePage}.tsx`, `apps/dashboard/src/features/auth/{types,authContext,LoginPage,ProtectedRoute}.tsx`, `apps/dashboard/src/features/piket/{api.ts,PiketPage.tsx}`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` + validasi 3 route `/api/v1/piket/*` (LULUS), uji `TestClient` end-to-end (401 tanpa JWT, pencarian siswa aktif, 422 catatan pendek, 201 manual dengan `metode='manual'`, `foto_bukti_url=None`, `dicatat_oleh=current_user.id`, 409 duplikasi, & `manual-history` dengan nama guru — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
+  - **Catatan estafet:** Fondasi `apps/dashboard` lengkap (`shadcn/ui` Tailwind v4, `react-router-dom`, `AuthProvider` + `ProtectedRoute` berbasis role `admin`/`guru_piket`, `DashboardLayout` dengan pemisahan menu Operasional vs Administrasi Admin, serta `apiClient.ts` + helper `fetchProtectedMediaBlobUrl()` siap dipakai `ISSUE-09` & `ISSUE-10` untuk memuat foto via JWT). Fitur Verifikasi Manual Piket (`/piket`) dan Riwayat Manual aktif penuh. Lanjut `ISSUE-09` untuk Patroli NISN (audit foto berdampingan & Tolak/Batalkan).
 
 - [ ] **ISSUE-09:** Fitur Patroli NISN (Audit Foto Berdampingan & Tolak/Batalkan) *(Dep: ISSUE-07, ISSUE-08)*
   - **File dibuat/diubah:** `-`
