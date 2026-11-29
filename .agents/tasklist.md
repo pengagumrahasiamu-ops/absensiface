@@ -8,9 +8,9 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `3/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-04`
-- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-28`
+- **Progres:** `4/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-05`
+- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-29`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
 
@@ -40,11 +40,11 @@
 
 ## Fase 1 — Pipeline Biometrik & Kiosk Scan Wajah
 
-- [ ] **ISSUE-04:** Layanan Biometrik ONNX (MiniFASNet + InsightFace + `pgvector`) *(Dep: ISSUE-03)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-04:** Layanan Biometrik ONNX (MiniFASNet + InsightFace + `pgvector`) *(Dep: ISSUE-03)*
+  - **File dibuat/diubah:** `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/services/antispoof_service.py`, `backend/app/services/face_service.py`, `backend/scripts/download_models.py`, `README.md`
+  - **Verifikasi DoD:** `python -c "from app.services.antispoof_service import AntiSpoofService; from app.services.face_service import FaceService; from app.main import app"` (LULUS), `python scripts/download_models.py` & `--verify-only` (4 berkas ONNX terunduh & dimuat di `onnxruntime` CPU — LULUS), uji pipeline end-to-end nyata pada sampel real vs spoof (`spoofing_score=0.0` vs `0.9282` terhadap `spoofing_threshold=0.35` dari tabel `settings`), ekstraksi embedding 512-d (`norm=1.0`, `quality=91.10`), & query jarak kosinus `pgvector` dengan filter `status_aktif=true` (LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi baru. Dependensi ditambahkan: `onnxruntime`, `opencv-python-headless`, `numpy`. Konfigurasi opsional ber-default di `config.py`: `MODELS_DIR=./backend/models`, `INSIGHTFACE_MODEL_PACK=buffalo_sc` (dapat diubah ke `buffalo_s`), `FACE_MATCH_MAX_COSINE_DISTANCE=0.45`. Bobot `.onnx` lokal tersimpan di `backend/models/` (terabaikan oleh `.gitignore`).
+  - **Catatan estafet:** Singleton siap pakai: `antispoof_service` (`evaluate(image_bgr, bbox, db=db) -> AntiSpoofResult`, ensemble V2 2.7x + V1SE 4.0x) dan `face_service` (`detect_primary_face(image_bgr)`, `extract_embedding(image_bgr, face)`, `match_embedding(db, embedding)`) serta helper `decode_image_bytes(bytes)`. Pada `ISSUE-05`, jalankan `detect_primary_face` -> WAJIB `antispoof_service.evaluate(...)` terlebih dahulu sebelum `extract_embedding` + `match_embedding` agar sesuai urutan mutlak `AGENTS.md` §4B.
 
 - [ ] **ISSUE-05:** Endpoint Kiosk Scan Wajah, Logika `grace_period_menit`, & `spoofing_logs` *(Dep: ISSUE-04)*
   - **File dibuat/diubah:** `-`

@@ -38,6 +38,20 @@ class Settings(BaseSettings):
     WHATSAPP_ACCESS_TOKEN: str = ""
     STORAGE_ROOT: Path = Path("./storage")
 
+    MODELS_DIR: Path = Path("./backend/models")
+    INSIGHTFACE_MODEL_PACK: str = "buffalo_sc"
+    FACE_MATCH_MAX_COSINE_DISTANCE: float = 0.45
+
+    @field_validator("INSIGHTFACE_MODEL_PACK")
+    @classmethod
+    def validate_insightface_pack(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"buffalo_sc", "buffalo_s"}:
+            raise ValueError(
+                "INSIGHTFACE_MODEL_PACK hanya mendukung 'buffalo_sc' atau 'buffalo_s'."
+            )
+        return normalized
+
     @field_validator("KIOSK_API_KEYS")
     @classmethod
     def validate_kiosk_api_keys(cls, value: dict[str, str]) -> dict[str, str]:
@@ -55,6 +69,12 @@ class Settings(BaseSettings):
         if self.STORAGE_ROOT.is_absolute():
             return self.STORAGE_ROOT
         return (REPO_ROOT / self.STORAGE_ROOT).resolve()
+
+    @property
+    def resolved_models_dir(self) -> Path:
+        if self.MODELS_DIR.is_absolute():
+            return self.MODELS_DIR
+        return (REPO_ROOT / self.MODELS_DIR).resolve()
 
 
 @lru_cache
