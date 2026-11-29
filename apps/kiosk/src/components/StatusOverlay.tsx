@@ -5,6 +5,7 @@ export type StatusOverlayVariant =
   | "already_recorded"
   | "late"
   | "spoofing"
+  | "nisn_not_found"
   | "error";
 
 export interface StatusOverlayProps {
@@ -45,6 +46,11 @@ const VARIANT_STYLES: Record<
     bgClass: "bg-red-700 text-white",
     badgeClass: "bg-slate-950/50 text-amber-200",
     badgeLabel: "PERINGATAN ANTI-SPOOFING",
+  },
+  nisn_not_found: {
+    bgClass: "bg-amber-600 text-white",
+    badgeClass: "bg-slate-950/40 text-white",
+    badgeLabel: "NISN TIDAK DITEMUKAN",
   },
   error: {
     bgClass: "bg-amber-600 text-white",
@@ -195,6 +201,12 @@ export default function StatusOverlay({
         {variant === "spoofing" && (
           <div className="mt-7 rounded-2xl border-2 border-white/60 bg-slate-950/45 px-8 py-5 text-xl font-extrabold sm:text-2xl">
             Jalur Input NISN Diblokir — Silakan Menghadap Guru Piket
+          </div>
+        )}
+
+        {variant === "nisn_not_found" && (
+          <div className="mt-7 rounded-2xl border-2 border-white/70 bg-slate-950/40 px-8 py-5 text-2xl font-black sm:text-3xl">
+            Silakan menuju Guru Piket
           </div>
         )}
       </div>

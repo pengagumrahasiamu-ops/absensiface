@@ -12,6 +12,8 @@ KioskScanResultType = Literal[
     "no_face_detected",
 ]
 
+KioskNisnResultType = Literal["recorded", "already_recorded"]
+
 
 class KioskScanFaceResponse(BaseModel):
     """Respons minimal kiosk sesuai prinsip minimisasi data UU PDP (tanpa NISN/foto referensi)."""
@@ -22,5 +24,16 @@ class KioskScanFaceResponse(BaseModel):
     allow_nisn: bool = False
     student_name: str | None = None
     status: AttendanceStatus | None = None
+    jam_masuk: str | None = None
+    menit_terlambat: int | None = None
+
+
+class KioskNisnAttendanceResponse(BaseModel):
+    """Respons konfirmasi jalur cadangan Input NISN (tanpa mengembalikan NISN/foto referensi)."""
+
+    result: KioskNisnResultType
+    message: str
+    student_name: str
+    status: AttendanceStatus
     jam_masuk: str | None = None
     menit_terlambat: int | None = None

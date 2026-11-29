@@ -1,13 +1,15 @@
 from pathlib import Path
+import re
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import verify_kiosk_key
 from app.db.session import get_db
 from app.models import AttendanceMethod, AttendanceStatus, Student
-from app.schemas.kiosk import KioskScanFaceResponse
+from app.schemas.kiosk import KioskNisnAttendanceResponse, KioskScanFaceResponse
 from app.services.antispoof_service import (
     AntiSpoofModelNotFoundError,
     antispoof_service,
@@ -23,6 +25,7 @@ from app.services.storage_service import ALLOWED_IMAGE_EXTENSIONS
 router = APIRouter(prefix="/kiosk", tags=["kiosk"])
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+NISN_PATTERN = re.compile(r"^[0-9]{4,20}$")
 
 
 def _infer_image_extension(upload: UploadFile) -> str:
@@ -36,6 +39,28 @@ def _infer_image_extension(upload: UploadFile) -> str:
     if "webp" in content_type:
         return ".webp"
     return ".jpg"
+
+
+async def _read_and_validate_photo(upload: UploadFile) -> tuple[bytes, str]:
+    image_bytes = await upload.read()
+    if not image_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Berkas foto bukti tidak boleh kosong.",
+        )
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Ukuran gambar melebihi batas maksimum 10 MB.",
+        )
+    try:
+        decode_image_bytes(image_bytes)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    return image_bytes, _infer_image_extension(upload)
 
 
 @router.post("/scan-face", response_model=KioskScanFaceResponse)
@@ -63,27 +88,8 @@ async def scan_face(
             detail=str(exc),
         ) from exc
 
-    image_bytes = await image.read()
-    if not image_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Berkas gambar kosong.",
-        )
-    if len(image_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Ukuran gambar melebihi batas maksimum 10 MB.",
-        )
-
-    try:
-        image_bgr = decode_image_bytes(image_bytes)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-
-    photo_ext = _infer_image_extension(image)
+    image_bytes, photo_ext = await _read_and_validate_photo(image)
+    image_bgr = decode_image_bytes(image_bytes)
 
     try:
         primary_face = face_service.detect_primary_face(image_bgr)
@@ -195,6 +201,95 @@ async def scan_face(
         message=feedback_msg,
         block_nisn=False,
         allow_nisn=False,
+        student_name=recorded.student_name,
+        status=att.status,
+        jam_masuk=jam_masuk_str,
+        menit_terlambat=att.menit_terlambat,
+    )
+
+
+@router.post(
+    "/attendance-nisn",
+    response_model=KioskNisnAttendanceResponse,
+    responses={404: {"description": "NISN tidak ditemukan pada siswa aktif"}},
+)
+async def attendance_nisn(
+    nisn: str = Form(..., description="Nomor Induk Siswa Nasional (angka)"),
+    image: UploadFile = File(
+        ..., description="Foto bukti jepretan kamera kiosk untuk audit Patroli NISN"
+    ),
+    _kiosk_id: str = Depends(verify_kiosk_key),
+    db: Session = Depends(get_db),
+) -> KioskNisnAttendanceResponse | JSONResponse:
+    """Jalur cadangan absensi gerbang lewat Input NISN + foto bukti otomatis."""
+    try:
+        schedule, current_dt = attendance_service.ensure_gate_open(db)
+    except GateClosedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(exc),
+        ) from exc
+
+    cleaned_nisn = nisn.strip()
+    if not NISN_PATTERN.match(cleaned_nisn):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Format NISN tidak valid. Masukkan angka NISN yang benar.",
+        )
+
+    image_bytes, photo_ext = await _read_and_validate_photo(image)
+
+    student = db.scalar(
+        select(Student).where(
+            Student.nisn == cleaned_nisn,
+            Student.status_aktif.is_(True),
+        )
+    )
+    if student is None:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={
+                "status": "nisn_not_found",
+                "detail": "NISN tidak ditemukan. Silakan menuju Guru Piket.",
+            },
+        )
+
+    recorded = attendance_service.record_gate_attendance(
+        db,
+        student=student,
+        metode=AttendanceMethod.NISN,
+        photo_bytes=image_bytes,
+        photo_extension=photo_ext,
+        now=current_dt,
+        schedule=schedule,
+    )
+    att = recorded.attendance
+    jam_masuk_str = att.jam_masuk.strftime("%H:%M:%S") if att.jam_masuk else None
+
+    if recorded.already_recorded:
+        return KioskNisnAttendanceResponse(
+            result="already_recorded",
+            message=f"{recorded.student_name}, Anda sudah tercatat hadir hari ini.",
+            student_name=recorded.student_name,
+            status=att.status,
+            jam_masuk=jam_masuk_str,
+            menit_terlambat=att.menit_terlambat,
+        )
+
+    if att.status == AttendanceStatus.TERLAMBAT:
+        feedback_msg = (
+            f"Selamat pagi {recorded.student_name}. Kehadiran via NISN tercatat "
+            f"terlambat {att.menit_terlambat or 0} menit, silakan masuk."
+        )
+    else:
+        feedback_msg = (
+            f"Selamat pagi {recorded.student_name}. Kehadiran via NISN tercatat "
+            "tepat waktu, silakan masuk."
+        )
+
+    return KioskNisnAttendanceResponse(
+        result="recorded",
+        message=feedback_msg,
         student_name=recorded.student_name,
         status=att.status,
         jam_masuk=jam_masuk_str,

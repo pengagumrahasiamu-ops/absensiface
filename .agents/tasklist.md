@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `6/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-07`
+- **Progres:** `7/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-08`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-29`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -62,11 +62,11 @@
 
 ## Fase 2 — Jalur Cadangan NISN & Operasional Guru Piket
 
-- [ ] **ISSUE-07:** Jalur Cadangan Input NISN + Foto Bukti (Backend & Kiosk) *(Dep: ISSUE-06)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-07:** Jalur Cadangan Input NISN + Foto Bukti (Backend & Kiosk) *(Dep: ISSUE-06)*
+  - **File dibuat/diubah:** `backend/app/schemas/{__init__.py,kiosk.py}`, `backend/app/api/v1/kiosk.py`, `apps/kiosk/src/lib/kioskApi.ts`, `apps/kiosk/src/components/{CameraViewport.tsx,NisnKeypad.tsx,StatusOverlay.tsx}`, `apps/kiosk/src/App.tsx`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` + validasi OpenAPI `/api/v1/kiosk/attendance-nisn` (LULUS), uji `TestClient` end-to-end (401 key salah, 403 gerbang tutup, 422 format NISN, 404 `nisn_not_found` untuk NISN tak ditemukan & siswa non-aktif, 200 `recorded` dengan `metode='nisn'` + foto di `storage/attendance_photos/` + grace period, duplikasi → `already_recorded`, & hook terlambat — LULUS), `npx tsc --noEmit && npm run build` di `apps/kiosk` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
+  - **Catatan estafet:** Jalur cadangan NISN + jepretan foto bukti otomatis via `CameraViewportHandle.captureSnapshot()` selesai terhubung ke `POST /api/v1/kiosk/attendance-nisn`. Saat `nisn_not_found` (HTTP 404), `StatusOverlay` menampilkan instruksi *"Silakan menuju Guru Piket"*. Aturan anti-spoofing tetap utuh (`NisnKeypad` tidak bisa dibuka saat `block_nisn=true`). Aplikasi `apps/kiosk` kini lengkap (`CameraViewport`, `NisnKeypad`, `StatusOverlay`, tanpa `shadcn/ui`). Lanjut `ISSUE-08` untuk fondasi `apps/dashboard` (`shadcn/ui`, Auth JWT) & Verifikasi Manual Guru Piket.
 
 - [ ] **ISSUE-08:** Fondasi `apps/dashboard` (`shadcn/ui`, Auth) & Verifikasi Manual Guru Piket *(Dep: ISSUE-03, ISSUE-05)*
   - **File dibuat/diubah:** `-`
