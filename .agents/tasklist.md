@@ -8,9 +8,9 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `9/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-10`
-- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-11-30`
+- **Progres:** `10/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-11`
+- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
 
@@ -80,11 +80,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
   - **Catatan estafet:** Komponen reusable `ProtectedImage` (`src/components/ProtectedImage.tsx`) sudah tersedia untuk memuat gambar terproteksi JWT dengan `URL.revokeObjectURL` otomatis — langsung siap dipakai pada `ISSUE-10` (Log Insiden Spoofing). Hook `attendance_service.register_rejected_nisn_notification_hook(...)` siap disambungkan ke antrean Celery WA `tidak_hadir` pada `ISSUE-11`. Lanjut `ISSUE-10` untuk fitur `spoofing_logs`.
 
-- [ ] **ISSUE-10:** Fitur Log Insiden Spoofing (`spoofing_logs`) *(Dep: ISSUE-05, ISSUE-08)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-10:** Fitur Log Insiden Spoofing (`spoofing_logs`) *(Dep: ISSUE-05, ISSUE-08)*
+  - **File dibuat/diubah:** `backend/app/schemas/{__init__.py,spoofing_logs.py}`, `backend/app/api/v1/{spoofing_logs.py,router.py}`, `apps/dashboard/src/features/spoofing-logs/{api.ts,SpoofingLogsPage.tsx}`, `apps/dashboard/src/App.tsx`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` + validasi OpenAPI `/api/v1/spoofing-logs*` tanpa `student_id` (LULUS), uji `TestClient` end-to-end (401 unauth, filter `tanggal` WITA + `kiosk_id` + `reviewed`, akses foto bukti via JWT, 422 catatan pendek, 200 `PATCH /{log_id}/review` mengisi `ditindak_oleh` + `ditindak_oleh_nama` + `catatan`, 404 log tidak ada — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
+  - **Catatan estafet:** Fase 2 selesai! Fitur Log Insiden Spoofing (`/spoofing-logs`) siap digunakan guru piket & admin untuk memverifikasi kecurangan vs *false reject* (memuat foto bukti melalui `ProtectedImage` JWT dan mendukung tampilan rapi bila foto sudah di-*auto-purge*). Lanjut `ISSUE-11` (Fase 3): setup Celery + Redis (`backend/app/workers/celery_app.py`), klien WhatsApp Cloud API resmi Meta (`whatsapp_service.py`), serta menyambungkan hook `register_late_notification_hook` & `register_rejected_nisn_notification_hook` di `attendance_service.py`.
 
 ---
 

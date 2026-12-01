@@ -18,6 +18,11 @@ from app.schemas.piket import (
     PiketStudentSearchItem,
     PiketStudentSearchResponse,
 )
+from app.schemas.spoofing_logs import (
+    SpoofingLogItem,
+    SpoofingLogListResponse,
+    SpoofingLogReviewRequest,
+)
 
 __all__ = [
     "KioskNisnAttendanceResponse",
@@ -34,6 +39,9 @@ __all__ = [
     "PatroliNisnRejectResponse",
     "PiketStudentSearchItem",
     "PiketStudentSearchResponse",
+    "SpoofingLogItem",
+    "SpoofingLogListResponse",
+    "SpoofingLogReviewRequest",
     "TokenResponse",
     "UserProfile",
 ]

@@ -6,6 +6,7 @@ import LoginPage from "@/features/auth/LoginPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 import PatroliNisnPage from "@/features/patroli-nisn/PatroliNisnPage";
 import PiketPage from "@/features/piket/PiketPage";
+import SpoofingLogsPage from "@/features/spoofing-logs/SpoofingLogsPage";
 
 export default function App() {
   const rawBase = import.meta.env.BASE_URL || "/";
@@ -21,16 +22,7 @@ export default function App() {
             <Route element={<DashboardLayout />}>
               <Route path="/piket" element={<PiketPage />} />
               <Route path="/patroli-nisn" element={<PatroliNisnPage />} />
-              <Route
-                path="/spoofing-logs"
-                element={
-                  <ScheduledModulePage
-                    title="Log Insiden Spoofing"
-                    ticket="ISSUE-10"
-                    description="Tinjauan bukti tangkapan anti-spoofing, skor MiniFASNet, asal perangkat kiosk, dan catatan verifikasi lapangan Guru Piket."
-                  />
-                }
-              />
+              <Route path="/spoofing-logs" element={<SpoofingLogsPage />} />
               <Route
                 path="/notifications"
                 element={
