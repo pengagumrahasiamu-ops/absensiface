@@ -1,0 +1,15 @@
+.git/
+.agents/
+.env
+.env.local
+.env.*.local
+backend/
+storage/
+backups/
+nginx/certs/*
+!nginx/certs/.gitkeep
+**/node_modules/
+**/dist/
+**/.venv/
+**/*.tsbuildinfo
+*.md

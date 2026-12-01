@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `15/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-16`
+- **Progres:** `16/16 tiket`
+- **Tiket Berikutnya:** `SELESAI (Seluruh 16 tiket lulus DoD)`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -124,8 +124,8 @@
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru (`attendance.foto_bukti_url` dan `spoofing_logs.foto_bukti_url` sudah `nullable=True` sejak migrasi `0001`). `WHATSAPP_ACCESS_TOKEN` tetap eksklusif di `.env`.
   - **Catatan estafet:** Seluruh fitur aplikasi (`apps/kiosk`, `apps/dashboard`, `backend` API + ONNX + Celery Worker + Celery Beat) telah lengkap! Hook penghapusan biometrik permanen UU PDP terpasang di `register_notification_hooks()` saat startup `app/main.py`, dan jadwal Celery Beat `purge-semester-photos-end-of-term` berjalan otomatis tiap 1 Juni & 1 Desember pukul 02:00 WITA (plus pemicu manual Admin dengan konfirmasi ganda `"HAPUS FOTO SEMESTER"`). Lanjut tiket terakhir **`ISSUE-16`** untuk Konfigurasi Produksi Mini-PC (`docker-compose.yml` 6 layanan, `Dockerfile`, konfigurasi `nginx/` + SSL lokal tanpa ekspos `storage/`, skrip backup `pg_dump` + `storage/`, dan pembaruan panduan `README.md`).
 
-- [ ] **ISSUE-16:** Konfigurasi Produksi Mini-PC (Docker Compose 6 Layanan, Nginx SSL Lokal, & Backup) *(Dep: ISSUE-01 s/d ISSUE-15)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-16:** Konfigurasi Produksi Mini-PC (Docker Compose 6 Layanan, Nginx SSL Lokal, & Backup) *(Dep: ISSUE-01 s/d ISSUE-15)*
+  - **File dibuat/diubah:** `backend/Dockerfile`, `backend/.dockerignore`, `nginx/Dockerfile`, `nginx/nginx.conf`, `nginx/certs/.gitkeep`, `.dockerignore`, `docker-compose.yml`, `scripts/generate-local-ssl.sh`, `scripts/backup-encrypted.sh`, `README.md`
+  - **Verifikasi DoD:** `docker compose config --services` & `docker compose config --quiet` (6 layanan `db`, `redis`, `backend`, `worker`, `scheduler`, `nginx` valid — 0 error, LULUS), `npx tsc --noEmit && npm run build` di `apps/kiosk` (0 error — LULUS) dan `apps/dashboard` (0 error — LULUS), `alembic upgrade head`, `alembic check` (0 drift), & `python -c "from app.main import app; from app.workers.celery_app import celery_app"` di `backend/` (0 error — LULUS), validasi akhiran baris `LF` pada seluruh skrip/Dockerfile/Nginx (LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel wajib baru. Variabel opsional port reverse proxy (`HTTP_PORT` default `80`, `HTTPS_PORT` default `443`) tersedia di `docker-compose.yml`. Folder `nginx/certs/*` (kecuali `.gitkeep`) dan `backups/` sudah diabaikan di `.gitignore`.
+  - **Catatan estafet:** Seluruh **16/16 tiket** (Fase 0 s/d Fase 4) proyek Absensi Kiosk Gerbang SMAN 3 Bontang telah selesai dan lulus DoD! Untuk deployment ke Mini-PC sekolah: aktifkan **UPS** & **Full Disk Encryption (LUKS/BitLocker)**, isi `.env` produksi, unduh model ONNX (`backend/scripts/download_models.py`), jalankan `./scripts/generate-local-ssl.sh <IP_LAN> <HOSTNAME>`, pasang `nginx/certs/sman3-bontang-local-ca.crt` di 2 tablet kiosk, jalankan `docker compose up -d --build`, dan jadwalkan `scripts/backup-encrypted.sh` harian via cron ke media penyimpanan terpisah.

@@ -1,0 +1,153 @@
+# Docker Compose Produksi — Server Lokal Mini-PC SMAN 3 Bontang
+# Berisi tepat 6 layanan wajib: db, redis, backend, worker, scheduler, nginx.
+# Pastikan Mini-PC dilindungi UPS dan penyimpanan memakai Full Disk Encryption (LUKS/BitLocker).
+
+x-backend-common: &backend-common
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  image: absensi-kiosk-backend:latest
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    APP_ENV: production
+    TZ: Asia/Makassar
+    SCHOOL_TIMEZONE: ${SCHOOL_TIMEZONE:-Asia/Makassar}
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-absensi}:${POSTGRES_PASSWORD:-absensi_dev_password}@db:5432/${POSTGRES_DB:-absensi_kiosk}
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_ROOT: /data/storage
+    MODELS_DIR: /data/models
+  networks:
+    - absensi_net
+
+services:
+  # 1. PostgreSQL + ekstensi pgvector (data master, kehadiran, vektor 512-d)
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: absensi_prod_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-absensi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-absensi_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-absensi_kiosk}
+      TZ: Asia/Makassar
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-absensi} -d ${POSTGRES_DB:-absensi_kiosk}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - absensi_net
+
+  # 2. Redis (broker antrean Celery & hasil tugas)
+  redis:
+    image: redis:7-alpine
+    container_name: absensi_prod_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata_prod:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - absensi_net
+
+  # 3. Backend REST API (FastAPI + MiniFASNet ONNX + InsightFace ONNX)
+  backend:
+    <<: *backend-common
+    container_name: absensi_prod_backend
+    command: >
+      sh -c "alembic upgrade head &&
+      python -m app.db.seed &&
+      exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+    volumes:
+      - ./storage:/data/storage
+      - ./backend/models:/data/models
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  # 4. Celery Worker (pengiriman asinkron WhatsApp Cloud API resmi Meta + auto-retry)
+  worker:
+    <<: *backend-common
+    container_name: absensi_prod_worker
+    command: >
+      celery -A app.workers.celery_app worker
+      --loglevel=info
+      --concurrency=2
+    volumes:
+      - ./storage:/data/storage
+      - ./backend/models:/data/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  # 5. Celery Beat Scheduler (penyapuan tidak_hadir harian & auto-purge foto bukti UU PDP)
+  scheduler:
+    <<: *backend-common
+    container_name: absensi_prod_scheduler
+    command: >
+      celery -A app.workers.celery_app beat
+      --loglevel=info
+      --schedule=/tmp/celerybeat-schedule
+    volumes:
+      - ./storage:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  # 6. Nginx Reverse Proxy + TLS Lokal + Bundel Statis Kiosk & Dashboard
+  # Catatan keamanan: folder ./storage TIDAK dipasang ke container ini.
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        VITE_BASE_PATH: /kiosk/
+        VITE_DASHBOARD_BASE_PATH: /dashboard/
+        VITE_API_BASE_URL: ""
+    image: absensi-kiosk-nginx:latest
+    container_name: absensi_prod_nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - absensi_net
+
+volumes:
+  pgdata_prod:
+  redisdata_prod:
+
+networks:
+  absensi_net:
+    driver: bridge
