@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `12/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-13`
+- **Progres:** `13/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-14`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -102,11 +102,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
   - **Catatan estafet:** Celery Beat menjalankan `app.workers.scheduler.sweep_absent_students` tiap menit dan membaca `batas_kirim_tidak_hadir`, `hari_aktif_sekolah`, serta `mode_libur` secara dinamis dari tabel `settings` (tidak perlu restart Beat saat admin mengubah pengaturan). Halaman Monitoring Notifikasi (`/notifications`) aktif dengan filter tanggal/status/tipe/kelas dan tombol **Kirim Ulang**. Lanjut `ISSUE-13` untuk fitur **Rekap Akses Gerbang** & unduh laporan siap cetak.
 
-- [ ] **ISSUE-13:** Fitur Rekap Akses Gerbang & Unduh Laporan Siap Cetak *(Dep: ISSUE-08, ISSUE-12)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-13:** Fitur Rekap Akses Gerbang & Unduh Laporan Siap Cetak *(Dep: ISSUE-08, ISSUE-12)*
+  - **File dibuat/diubah:** `backend/requirements.txt`, `backend/app/schemas/{__init__.py,reports.py}`, `backend/app/api/v1/{reports.py,router.py}`, `apps/dashboard/src/features/reports/{api.ts,ReportsPage.tsx}`, `apps/dashboard/src/App.tsx`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` + validasi route `/api/v1/reports/{daily,highlights,export}` (LULUS), uji `TestClient` end-to-end (401 unauth, filter harian/rentang tanggal/kelas/status/metode, sorotan siswa terlambat/tidak hadir, ekspor `csv`/`xlsx`/`pdf` dengan kop tegas **"Rekap Akses Gerbang — SMAN 3 Bontang"** & catatan kaki bukan rekap absensi kelas final — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru. Dependensi ditambahkan: `fpdf2`, `openpyxl`.
+  - **Catatan estafet:** Fase 3 selesai! Halaman **Rekap Akses Gerbang** (`/reports`) lengkap dengan daftar harian, tab sorotan siswa, serta tombol unduh PDF, Excel (`.xlsx`), dan CSV siap cetak. Lanjut `ISSUE-14` (Fase 4) untuk Master Data (`classes`, `students`, `guardians`, `teachers` — Admin only) dan Pendaftaran Wajah Satuan + **Bulk Upload** foto sesi potret siswa sekolah ke `pgvector`.
 
 ---
 

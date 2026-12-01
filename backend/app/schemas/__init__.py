@@ -24,6 +24,14 @@ from app.schemas.piket import (
     PiketStudentSearchItem,
     PiketStudentSearchResponse,
 )
+from app.schemas.reports import (
+    DailyReportItem,
+    DailyReportResponse,
+    DailyReportSummary,
+    ReportClassOption,
+    ReportHighlightItem,
+    ReportHighlightsResponse,
+)
 from app.schemas.spoofing_logs import (
     SpoofingLogItem,
     SpoofingLogListResponse,
@@ -31,6 +39,9 @@ from app.schemas.spoofing_logs import (
 )
 
 __all__ = [
+    "DailyReportItem",
+    "DailyReportResponse",
+    "DailyReportSummary",
     "KioskNisnAttendanceResponse",
     "KioskNisnResultType",
     "KioskScanFaceResponse",
@@ -49,6 +60,9 @@ __all__ = [
     "PatroliNisnRejectResponse",
     "PiketStudentSearchItem",
     "PiketStudentSearchResponse",
+    "ReportClassOption",
+    "ReportHighlightItem",
+    "ReportHighlightsResponse",
     "SpoofingLogItem",
     "SpoofingLogListResponse",
     "SpoofingLogReviewRequest",

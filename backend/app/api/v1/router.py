@@ -8,6 +8,7 @@ from app.api.v1 import (
     notifications,
     patroli_nisn,
     piket,
+    reports,
     spoofing_logs,
 )
 
@@ -20,3 +21,4 @@ api_router.include_router(piket.router)
 api_router.include_router(patroli_nisn.router)
 api_router.include_router(spoofing_logs.router)
 api_router.include_router(notifications.router)
+api_router.include_router(reports.router)

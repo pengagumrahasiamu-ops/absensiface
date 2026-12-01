@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 import NotificationsPage from "@/features/notifications/NotificationsPage";
 import PatroliNisnPage from "@/features/patroli-nisn/PatroliNisnPage";
 import PiketPage from "@/features/piket/PiketPage";
+import ReportsPage from "@/features/reports/ReportsPage";
 import SpoofingLogsPage from "@/features/spoofing-logs/SpoofingLogsPage";
 
 export default function App() {
@@ -25,16 +26,7 @@ export default function App() {
               <Route path="/patroli-nisn" element={<PatroliNisnPage />} />
               <Route path="/spoofing-logs" element={<SpoofingLogsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
-              <Route
-                path="/reports"
-                element={
-                  <ScheduledModulePage
-                    title="Rekap Akses Gerbang"
-                    ticket="ISSUE-13"
-                    description="Daftar harian akses gerbang, sorotan siswa sering terlambat/tidak tercatat masuk, serta unduh laporan siap cetak."
-                  />
-                }
-              />
+              <Route path="/reports" element={<ReportsPage />} />
 
               {/* Rute khusus Admin */}
               <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
