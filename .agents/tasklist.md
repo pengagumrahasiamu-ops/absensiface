@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `10/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-11`
+- **Progres:** `11/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-12`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -90,11 +90,11 @@
 
 ## Fase 3 — Transparansi Wali Murid & Rekap Akses Gerbang
 
-- [ ] **ISSUE-11:** Antrean Celery + Redis & Integrasi WhatsApp Cloud API Resmi (Meta) *(Dep: ISSUE-05, ISSUE-09)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-11:** Antrean Celery + Redis & Integrasi WhatsApp Cloud API Resmi (Meta) *(Dep: ISSUE-05, ISSUE-09)*
+  - **File dibuat/diubah:** `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/services/whatsapp_service.py`, `backend/app/workers/{__init__.py,celery_app.py,tasks.py,hooks.py}`, `backend/app/main.py`
+  - **Verifikasi DoD:** `python -c "from app.workers.celery_app import celery_app; import app.workers.tasks; from app.main import app"` (LULUS), live Celery worker (`celery -A app.workers.celery_app worker --pool=solo`) terhubung ke Redis Docker (`redis://localhost:6379/0`) & membalas `inspect ping` → `pong` (LULUS), uji fungsional end-to-end (Graph API Meta resmi, pemisahan token `.env` vs `settings`, redaksi lunak `tidak_hadir`, hook keterlambatan & Patroli NISN + rem hari libur, serta `send_whatsapp_notification` sukses/gagal/retry *exponential backoff* — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi baru. Dependensi ditambahkan: `celery[redis]`. Pengaturan opsional ber-default di `config.py`: `WHATSAPP_GRAPH_API_VERSION=v21.0`. Token `WHATSAPP_ACCESS_TOKEN` tetap eksklusif di `.env`; `whatsapp_phone_number_id` & `whatsapp_template_ids` dibaca eksklusif dari tabel `settings`.
+  - **Catatan estafet:** Hook otomatis terlambat & Patroli NISN (`register_notification_hooks()`) sudah terpasang saat startup `app/main.py`. Fungsi siap pakai untuk `ISSUE-12`: `whatsapp_service.create_and_enqueue_notification(db, attendance=..., tipe=NotificationType.TIDAK_HADIR)` dan `whatsapp_service.dispatch_notification_task(notification_id)` (untuk tombol Kirim Ulang). Catatan Windows dev: jalankan worker dengan `--pool=solo`. Lanjut `ISSUE-12` untuk Celery Beat (`tidak_hadir`) & Dashboard Monitoring Notifikasi.
 
 - [ ] **ISSUE-12:** Penjadwal Celery Beat (`tidak_hadir`) & Dashboard Monitoring Notifikasi *(Dep: ISSUE-11)*
   - **File dibuat/diubah:** `-`

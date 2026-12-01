@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     KIOSK_API_KEYS: dict[str, str] = Field(default_factory=dict)
 
     WHATSAPP_ACCESS_TOKEN: str = ""
+    WHATSAPP_GRAPH_API_VERSION: str = "v21.0"
     STORAGE_ROOT: Path = Path("./storage")
 
     MODELS_DIR: Path = Path("./backend/models")
