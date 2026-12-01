@@ -4,6 +4,7 @@ import ScheduledModulePage from "@/components/layout/ScheduledModulePage";
 import { AuthProvider } from "@/features/auth/authContext";
 import LoginPage from "@/features/auth/LoginPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
+import NotificationsPage from "@/features/notifications/NotificationsPage";
 import PatroliNisnPage from "@/features/patroli-nisn/PatroliNisnPage";
 import PiketPage from "@/features/piket/PiketPage";
 import SpoofingLogsPage from "@/features/spoofing-logs/SpoofingLogsPage";
@@ -23,16 +24,7 @@ export default function App() {
               <Route path="/piket" element={<PiketPage />} />
               <Route path="/patroli-nisn" element={<PatroliNisnPage />} />
               <Route path="/spoofing-logs" element={<SpoofingLogsPage />} />
-              <Route
-                path="/notifications"
-                element={
-                  <ScheduledModulePage
-                    title="Monitoring Notifikasi WhatsApp"
-                    ticket="ISSUE-12"
-                    description="Pemantauan status antrean pengiriman WhatsApp Cloud API (Meta) dan tombol kirim ulang pesan gagal."
-                  />
-                }
-              />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route
                 path="/reports"
                 element={

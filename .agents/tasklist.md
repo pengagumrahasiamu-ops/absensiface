@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `11/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-12`
+- **Progres:** `12/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-13`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -96,11 +96,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi baru. Dependensi ditambahkan: `celery[redis]`. Pengaturan opsional ber-default di `config.py`: `WHATSAPP_GRAPH_API_VERSION=v21.0`. Token `WHATSAPP_ACCESS_TOKEN` tetap eksklusif di `.env`; `whatsapp_phone_number_id` & `whatsapp_template_ids` dibaca eksklusif dari tabel `settings`.
   - **Catatan estafet:** Hook otomatis terlambat & Patroli NISN (`register_notification_hooks()`) sudah terpasang saat startup `app/main.py`. Fungsi siap pakai untuk `ISSUE-12`: `whatsapp_service.create_and_enqueue_notification(db, attendance=..., tipe=NotificationType.TIDAK_HADIR)` dan `whatsapp_service.dispatch_notification_task(notification_id)` (untuk tombol Kirim Ulang). Catatan Windows dev: jalankan worker dengan `--pool=solo`. Lanjut `ISSUE-12` untuk Celery Beat (`tidak_hadir`) & Dashboard Monitoring Notifikasi.
 
-- [ ] **ISSUE-12:** Penjadwal Celery Beat (`tidak_hadir`) & Dashboard Monitoring Notifikasi *(Dep: ISSUE-11)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-12:** Penjadwal Celery Beat (`tidak_hadir`) & Dashboard Monitoring Notifikasi *(Dep: ISSUE-11)*
+  - **File dibuat/diubah:** `backend/app/workers/{celery_app.py,scheduler.py}`, `backend/app/schemas/{__init__.py,notifications.py}`, `backend/app/api/v1/{notifications.py,router.py}`, `apps/dashboard/src/features/notifications/{api.ts,NotificationsPage.tsx}`, `apps/dashboard/src/App.tsx`
+  - **Verifikasi DoD:** `python -c "from app.workers.celery_app import celery_app; import app.workers.scheduler; from app.main import app"` (task & `beat_schedule` terdaftar — LULUS), uji `TestClient` + `run_absent_sweep` end-to-end (rem `mode_libur=true`, rem hari non-aktif Minggu, sebelum `batas_kirim_tidak_hadir`, sesudah batas membuat `attendance` `tidak_hadir` dengan kolom nullable kosong + `notifications` wali utama `is_primary=true` redaksi lunak, idempoten, filter `GET /api/v1/notifications`, 409 resend saat `menunggu`, 200 resend saat `gagal` — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
+  - **Catatan estafet:** Celery Beat menjalankan `app.workers.scheduler.sweep_absent_students` tiap menit dan membaca `batas_kirim_tidak_hadir`, `hari_aktif_sekolah`, serta `mode_libur` secara dinamis dari tabel `settings` (tidak perlu restart Beat saat admin mengubah pengaturan). Halaman Monitoring Notifikasi (`/notifications`) aktif dengan filter tanggal/status/tipe/kelas dan tombol **Kirim Ulang**. Lanjut `ISSUE-13` untuk fitur **Rekap Akses Gerbang** & unduh laporan siap cetak.
 
 - [ ] **ISSUE-13:** Fitur Rekap Akses Gerbang & Unduh Laporan Siap Cetak *(Dep: ISSUE-08, ISSUE-12)*
   - **File dibuat/diubah:** `-`

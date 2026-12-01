@@ -1,6 +1,15 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, health, kiosk, media, patroli_nisn, piket, spoofing_logs
+from app.api.v1 import (
+    auth,
+    health,
+    kiosk,
+    media,
+    notifications,
+    patroli_nisn,
+    piket,
+    spoofing_logs,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
@@ -10,3 +19,4 @@ api_router.include_router(kiosk.router)
 api_router.include_router(piket.router)
 api_router.include_router(patroli_nisn.router)
 api_router.include_router(spoofing_logs.router)
+api_router.include_router(notifications.router)
