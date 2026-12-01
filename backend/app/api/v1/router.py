@@ -2,8 +2,10 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     auth,
+    face_enrollment,
     health,
     kiosk,
+    master_data,
     media,
     notifications,
     patroli_nisn,
@@ -22,3 +24,5 @@ api_router.include_router(patroli_nisn.router)
 api_router.include_router(spoofing_logs.router)
 api_router.include_router(notifications.router)
 api_router.include_router(reports.router)
+api_router.include_router(master_data.router)
+api_router.include_router(face_enrollment.router)

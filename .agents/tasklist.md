@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `13/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-14`
+- **Progres:** `14/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-15`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -112,11 +112,11 @@
 
 ## Fase 4 — Master Data, Pengaturan, UU PDP & Kesiapan Produksi
 
-- [ ] **ISSUE-14:** Master Data (`master-data/`) & Pendaftaran Wajah Satuan + Bulk Upload (`face-enrollment/`) *(Dep: ISSUE-04, ISSUE-08)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-14:** Master Data (`master-data/`) & Pendaftaran Wajah Satuan + Bulk Upload (`face-enrollment/`) *(Dep: ISSUE-04, ISSUE-08)*
+  - **File dibuat/diubah:** `backend/app/schemas/{__init__.py,master_data.py,face_enrollment.py}`, `backend/app/api/v1/{master_data.py,face_enrollment.py,router.py}`, `apps/dashboard/src/features/master-data/{api.ts,MasterDataPage.tsx}`, `apps/dashboard/src/features/face-enrollment/{api.ts,FaceEnrollmentPage.tsx}`, `apps/dashboard/src/App.tsx`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` (30 route terdaftar — LULUS), uji `TestClient` end-to-end (403 untuk `guru_piket`, CRUD Admin untuk `teachers`/`classes`/`students`/`guardians` + `is_primary` unik & normalisasi WA, single enrollment menolak `consent_confirmed=false` → 400 & mengekstrak vektor 512-d InsightFace ONNX ke `pgvector`, bulk upload ZIP mengembalikan laporan rinci `1 ok, 2 failed` untuk wajah valid vs tanpa wajah vs NISN tidak ada — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
+  - **Catatan estafet:** Hook `register_student_deactivation_hook(hook)` sudah disiapkan di `backend/app/api/v1/master_data.py` (dipanggil otomatis saat `PUT /api/v1/master-data/students/{student_id}` mengubah `status_aktif` dari `true` ke `false`), siap langsung disambungkan dengan penghapusan biometrik permanen UU PDP (`retention_service.py`) pada `ISSUE-15`. Lanjut `ISSUE-15` untuk Pengaturan Admin (`settings/`) & Kepatuhan Retensi UU PDP No. 27/2022.
 
 - [ ] **ISSUE-15:** Pengaturan Admin (`settings/`) & Kepatuhan Retensi UU PDP No. 27/2022 *(Dep: ISSUE-11, ISSUE-14)*
   - **File dibuat/diubah:** `-`

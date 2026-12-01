@@ -1,9 +1,30 @@
 from app.schemas.auth import LoginRequest, TokenResponse, UserProfile
+from app.schemas.face_enrollment import (
+    BulkFaceEnrollmentItemResult,
+    BulkFaceEnrollmentResponse,
+    FaceSampleItem,
+    SingleFaceEnrollmentError,
+    SingleFaceEnrollmentResponse,
+)
 from app.schemas.kiosk import (
     KioskNisnAttendanceResponse,
     KioskNisnResultType,
     KioskScanFaceResponse,
     KioskScanResultType,
+)
+from app.schemas.master_data import (
+    ClassCreateRequest,
+    ClassItem,
+    ClassUpdateRequest,
+    GuardianCreateRequest,
+    GuardianItem,
+    GuardianUpdateRequest,
+    StudentCreateRequest,
+    StudentItem,
+    StudentUpdateRequest,
+    TeacherCreateRequest,
+    TeacherItem,
+    TeacherUpdateRequest,
 )
 from app.schemas.notifications import (
     NotificationClassOption,
@@ -39,9 +60,18 @@ from app.schemas.spoofing_logs import (
 )
 
 __all__ = [
+    "BulkFaceEnrollmentItemResult",
+    "BulkFaceEnrollmentResponse",
+    "ClassCreateRequest",
+    "ClassItem",
+    "ClassUpdateRequest",
     "DailyReportItem",
     "DailyReportResponse",
     "DailyReportSummary",
+    "FaceSampleItem",
+    "GuardianCreateRequest",
+    "GuardianItem",
+    "GuardianUpdateRequest",
     "KioskNisnAttendanceResponse",
     "KioskNisnResultType",
     "KioskScanFaceResponse",
@@ -63,9 +93,17 @@ __all__ = [
     "ReportClassOption",
     "ReportHighlightItem",
     "ReportHighlightsResponse",
+    "SingleFaceEnrollmentError",
+    "SingleFaceEnrollmentResponse",
     "SpoofingLogItem",
     "SpoofingLogListResponse",
     "SpoofingLogReviewRequest",
+    "StudentCreateRequest",
+    "StudentItem",
+    "StudentUpdateRequest",
+    "TeacherCreateRequest",
+    "TeacherItem",
+    "TeacherUpdateRequest",
     "TokenResponse",
     "UserProfile",
 ]

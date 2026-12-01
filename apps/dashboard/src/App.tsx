@@ -4,6 +4,8 @@ import ScheduledModulePage from "@/components/layout/ScheduledModulePage";
 import { AuthProvider } from "@/features/auth/authContext";
 import LoginPage from "@/features/auth/LoginPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
+import FaceEnrollmentPage from "@/features/face-enrollment/FaceEnrollmentPage";
+import MasterDataPage from "@/features/master-data/MasterDataPage";
 import NotificationsPage from "@/features/notifications/NotificationsPage";
 import PatroliNisnPage from "@/features/patroli-nisn/PatroliNisnPage";
 import PiketPage from "@/features/piket/PiketPage";
@@ -30,25 +32,10 @@ export default function App() {
 
               {/* Rute khusus Admin */}
               <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-                <Route
-                  path="/master-data"
-                  element={
-                    <ScheduledModulePage
-                      title="Master Data Sekolah"
-                      ticket="ISSUE-14"
-                      description="Pengelolaan data Siswa, Kelas, Wali Murid, dan akun Guru Piket."
-                    />
-                  }
-                />
+                <Route path="/master-data" element={<MasterDataPage />} />
                 <Route
                   path="/face-enrollment"
-                  element={
-                    <ScheduledModulePage
-                      title="Pendaftaran Wajah & Bulk Upload"
-                      ticket="ISSUE-14"
-                      description="Pendaftaran wajah satuan dan unggah foto massal sesi potret siswa sekolah ke pgvector."
-                    />
-                  }
+                  element={<FaceEnrollmentPage />}
                 />
                 <Route
                   path="/settings"
