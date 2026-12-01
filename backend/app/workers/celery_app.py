@@ -25,5 +25,14 @@ celery_app.conf.update(
             "task": "app.workers.scheduler.sweep_absent_students",
             "schedule": crontab(minute="*"),
         },
+        "purge-semester-photos-end-of-term": {
+            "task": "app.workers.scheduler.purge_semester_photos",
+            "schedule": crontab(
+                minute="0",
+                hour="2",
+                day_of_month="1",
+                month_of_year="6,12",
+            ),
+        },
     },
 )

@@ -13,6 +13,10 @@ from app.models import (
     Student,
 )
 from app.services.attendance_service import _parse_hhmm, attendance_service
+from app.services.retention_service import (
+    DEFAULT_SEMESTER_RETENTION_DAYS,
+    retention_service,
+)
 from app.services.whatsapp_service import whatsapp_service
 from app.workers.celery_app import celery_app
 
@@ -146,3 +150,22 @@ def sweep_absent_students() -> dict[str, object]:
     """Task Celery Beat berkala untuk menandai siswa tidak hadir & mengantrekan kabar WA."""
     with SessionLocal() as db:
         return run_absent_sweep(db)
+
+
+@celery_app.task(name="app.workers.scheduler.purge_semester_photos")
+def purge_semester_photos(
+    retention_days: int = DEFAULT_SEMESTER_RETENTION_DAYS,
+) -> dict[str, object]:
+    """Task Celery Beat akhir semester untuk auto-purge foto bukti sesuai UU PDP No. 27/2022."""
+    with SessionLocal() as db:
+        result = retention_service.run_semester_photo_purge(
+            db, retention_days=retention_days
+        )
+        return {
+            "cutoff_date": result.cutoff_date.isoformat(),
+            "retention_days": result.retention_days,
+            "attendance_records_cleared": result.attendance_records_cleared,
+            "attendance_files_deleted": result.attendance_files_deleted,
+            "spoofing_records_cleared": result.spoofing_records_cleared,
+            "spoofing_files_deleted": result.spoofing_files_deleted,
+        }

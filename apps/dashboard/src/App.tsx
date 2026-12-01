@@ -1,6 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import ScheduledModulePage from "@/components/layout/ScheduledModulePage";
 import { AuthProvider } from "@/features/auth/authContext";
 import LoginPage from "@/features/auth/LoginPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
@@ -10,6 +9,7 @@ import NotificationsPage from "@/features/notifications/NotificationsPage";
 import PatroliNisnPage from "@/features/patroli-nisn/PatroliNisnPage";
 import PiketPage from "@/features/piket/PiketPage";
 import ReportsPage from "@/features/reports/ReportsPage";
+import SettingsPage from "@/features/settings/SettingsPage";
 import SpoofingLogsPage from "@/features/spoofing-logs/SpoofingLogsPage";
 
 export default function App() {
@@ -37,16 +37,7 @@ export default function App() {
                   path="/face-enrollment"
                   element={<FaceEnrollmentPage />}
                 />
-                <Route
-                  path="/settings"
-                  element={
-                    <ScheduledModulePage
-                      title="Pengaturan Sekolah & Retensi UU PDP"
-                      ticket="ISSUE-15"
-                      description="Pengaturan jam gerbang, grace_period_menit, mode_libur, spoofing_threshold, Sambungan WhatsApp, dan auto-purge akhir semester."
-                    />
-                  }
-                />
+                <Route path="/settings" element={<SettingsPage />} />
               </Route>
 
               <Route path="/" element={<Navigate to="/piket" replace />} />

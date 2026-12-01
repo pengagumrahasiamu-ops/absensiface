@@ -8,8 +8,8 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `14/16 tiket`
-- **Tiket Berikutnya:** `ISSUE-15`
+- **Progres:** `15/16 tiket`
+- **Tiket Berikutnya:** `ISSUE-16`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
@@ -118,11 +118,11 @@
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru.
   - **Catatan estafet:** Hook `register_student_deactivation_hook(hook)` sudah disiapkan di `backend/app/api/v1/master_data.py` (dipanggil otomatis saat `PUT /api/v1/master-data/students/{student_id}` mengubah `status_aktif` dari `true` ke `false`), siap langsung disambungkan dengan penghapusan biometrik permanen UU PDP (`retention_service.py`) pada `ISSUE-15`. Lanjut `ISSUE-15` untuk Pengaturan Admin (`settings/`) & Kepatuhan Retensi UU PDP No. 27/2022.
 
-- [ ] **ISSUE-15:** Pengaturan Admin (`settings/`) & Kepatuhan Retensi UU PDP No. 27/2022 *(Dep: ISSUE-11, ISSUE-14)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-15:** Pengaturan Admin (`settings/`) & Kepatuhan Retensi UU PDP No. 27/2022 *(Dep: ISSUE-11, ISSUE-14)*
+  - **File dibuat/diubah:** `backend/app/services/retention_service.py`, `backend/app/schemas/{__init__.py,settings.py}`, `backend/app/api/v1/{settings.py,router.py}`, `backend/app/workers/{celery_app.py,scheduler.py,hooks.py}`, `apps/dashboard/src/features/settings/{api.ts,SettingsPage.tsx}`, `apps/dashboard/src/App.tsx`
+  - **Verifikasi DoD:** `alembic upgrade head` & `alembic check` (0 drift — LULUS), `python -c "from app.main import app; from app.workers.celery_app import celery_app; import app.workers.scheduler"` (route `/api/v1/settings*` & jadwal Celery Beat `purge-semester-photos-end-of-term` terdaftar — LULUS), uji `TestClient` end-to-end (403 untuk `guru_piket`, 10 kunci `settings` tanpa ekspos `WHATSAPP_ACCESS_TOKEN`, 422 penolakan field rahasia via `extra="forbid"`, 400 jam gerbang invalid, simpan perubahan + audit `updated_by`, penonaktifan siswa menghapus permanen `face_data` DB + file `storage/face_references/`, serta auto-purge foto bukti semester menghapus file lama & mengosongkan `foto_bukti_url=NULL` dengan metadata utuh dan foto baru aman — LULUS), `npx tsc --noEmit && npm run build` di `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi/variabel baru (`attendance.foto_bukti_url` dan `spoofing_logs.foto_bukti_url` sudah `nullable=True` sejak migrasi `0001`). `WHATSAPP_ACCESS_TOKEN` tetap eksklusif di `.env`.
+  - **Catatan estafet:** Seluruh fitur aplikasi (`apps/kiosk`, `apps/dashboard`, `backend` API + ONNX + Celery Worker + Celery Beat) telah lengkap! Hook penghapusan biometrik permanen UU PDP terpasang di `register_notification_hooks()` saat startup `app/main.py`, dan jadwal Celery Beat `purge-semester-photos-end-of-term` berjalan otomatis tiap 1 Juni & 1 Desember pukul 02:00 WITA (plus pemicu manual Admin dengan konfirmasi ganda `"HAPUS FOTO SEMESTER"`). Lanjut tiket terakhir **`ISSUE-16`** untuk Konfigurasi Produksi Mini-PC (`docker-compose.yml` 6 layanan, `Dockerfile`, konfigurasi `nginx/` + SSL lokal tanpa ekspos `storage/`, skrip backup `pg_dump` + `storage/`, dan pembaruan panduan `README.md`).
 
 - [ ] **ISSUE-16:** Konfigurasi Produksi Mini-PC (Docker Compose 6 Layanan, Nginx SSL Lokal, & Backup) *(Dep: ISSUE-01 s/d ISSUE-15)*
   - **File dibuat/diubah:** `-`

@@ -53,6 +53,14 @@ from app.schemas.reports import (
     ReportHighlightItem,
     ReportHighlightsResponse,
 )
+from app.schemas.settings import (
+    RetentionStatsSchema,
+    RunPhotoPurgeRequest,
+    RunPhotoPurgeResponse,
+    SchoolSettingsResponse,
+    SchoolSettingsUpdateRequest,
+    WhatsAppTemplateIds,
+)
 from app.schemas.spoofing_logs import (
     SpoofingLogItem,
     SpoofingLogListResponse,
@@ -93,6 +101,11 @@ __all__ = [
     "ReportClassOption",
     "ReportHighlightItem",
     "ReportHighlightsResponse",
+    "RetentionStatsSchema",
+    "RunPhotoPurgeRequest",
+    "RunPhotoPurgeResponse",
+    "SchoolSettingsResponse",
+    "SchoolSettingsUpdateRequest",
     "SingleFaceEnrollmentError",
     "SingleFaceEnrollmentResponse",
     "SpoofingLogItem",
@@ -106,4 +119,5 @@ __all__ = [
     "TeacherUpdateRequest",
     "TokenResponse",
     "UserProfile",
+    "WhatsAppTemplateIds",
 ]

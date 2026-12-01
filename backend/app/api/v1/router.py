@@ -11,6 +11,7 @@ from app.api.v1 import (
     patroli_nisn,
     piket,
     reports,
+    settings,
     spoofing_logs,
 )
 
@@ -26,3 +27,4 @@ api_router.include_router(notifications.router)
 api_router.include_router(reports.router)
 api_router.include_router(master_data.router)
 api_router.include_router(face_enrollment.router)
+api_router.include_router(settings.router)
