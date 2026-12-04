@@ -437,7 +437,16 @@ export default function SpoofingLogsPage() {
                   id="spoof-review-note"
                   placeholder="Contoh: Benar layar HP / False reject karena silau cahaya..."
                   value={reviewNote}
-                  onChange={(e) => setReviewNote(e.target.value)}
+                  aria-invalid={Boolean(dialogError)}
+                  className={
+                    dialogError
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : undefined
+                  }
+                  onChange={(e) => {
+                    setReviewNote(e.target.value);
+                    setDialogError(null);
+                  }}
                   disabled={submittingReview}
                 />
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -446,7 +455,10 @@ export default function SpoofingLogsPage() {
                       key={preset}
                       type="button"
                       disabled={submittingReview}
-                      onClick={() => setReviewNote(preset)}
+                      onClick={() => {
+                        setReviewNote(preset);
+                        setDialogError(null);
+                      }}
                       className="rounded-full border bg-secondary px-2.5 py-1 text-left text-xs text-secondary-foreground transition hover:bg-secondary/80 cursor-pointer"
                     >
                       {preset}

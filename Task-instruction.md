@@ -12,7 +12,7 @@ Dokumen ini adalah **pintu masuk wajib** bagi setiap AI coding agent (Antigravit
 | :--- | :--- | :--- |
 | `PRD.md` | **Read-Only** | Spesifikasi lengkap fitur produksi, alur pengguna, arsitektur, skema 9 tabel, dan kepatuhan UU PDP. |
 | `AGENTS.md` | **Read-Only** | Konstitusi teknis: batas monorepo, lingkungan Hybrid, larangan keras (*anti-laziness*), aturan sandbox Telegram, dan standar DoD. |
-| `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-18`. |
+| `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-19`. |
 | `.agents/tasklist.md` | **Read-Write** | Satu-satunya buku absen progres dan catatan estafet (*handoff*) antar-model. |
 
 > **Catatan:** Proyek ini **tidak menggunakan** `design.md`. Seluruh arahan antarmuka (Kiosk kontras tinggi tanpa `shadcn/ui`, Dashboard dengan `shadcn/ui` berbasis fitur) mengacu langsung pada `PRD.md` dan `AGENTS.md`.
@@ -37,7 +37,7 @@ Sebelum menulis atau mengubah satu baris kode pun, kamu **WAJIB** menjalankan ur
 
 - **Satu Tiket per Sesi:** Kerjakan **hanya satu tiket (`ISSUE-XX`)** sesuai urutan dependensi di `issue.md`. Dilarang melompat fase atau mencicil fitur milik tiket lain.
 - **Jangan Edit `issue.md`:** Perlakukan `issue.md` sebagai dokumen soal yang statis. Semua pembaruan status progres cukup dicatat di `.agents/tasklist.md` agar tidak terjadi ketidaksinkronan dua sumber.
-- **Dilarang Mengubah Struktur Tiket:** Jangan menambah, menghapus, menggabung, atau mengganti judul `ISSUE-01` sampai `ISSUE-18` di `.agents/tasklist.md`.
+- **Dilarang Mengubah Struktur Tiket:** Jangan menambah, menghapus, menggabung, atau mengganti judul `ISSUE-01` sampai `ISSUE-19` di `.agents/tasklist.md`.
 - **Mode Pengembangan Hybrid:** Jalankan `db` (`pgvector`) dan `redis` via `docker-compose.dev.yml`, sedangkan FastAPI, Celery, dan Vite dijalankan di terminal lokal.
 
 ---
@@ -68,8 +68,8 @@ Jika ada pengecekan yang gagal atau terhambat oleh lingkungan (misalnya Docker b
 Setiap kali **satu tiket selesai dan seluruh DoD-nya lulus**, kamu **WAJIB** memperbarui `.agents/tasklist.md` **sebelum** melapor ke pengguna:
 
 1. Ubah blok status di bagian paling atas:
-   - Naikkan `Progres` dengan fraksi eksak (contoh: `17/18 tiket` → `18/18 tiket`). Jangan memakai persentase perkiraan.
-   - Geser `Tiket Berikutnya` ke tiket selanjutnya (atau tulis `Selesai` bila `18/18 tiket`).
+   - Naikkan `Progres` dengan fraksi eksak (contoh: `18/19 tiket` → `19/19 tiket`). Jangan memakai persentase perkiraan.
+   - Geser `Tiket Berikutnya` ke tiket selanjutnya (atau tulis `Selesai` bila `19/19 tiket`).
    - Isi `Model / Sesi Terakhir` dengan nama model/agen dan tanggal pengerjaan.
 2. Ubah kotak `[ ]` menjadi `[x]` **hanya** pada tiket yang baru selesai.
 3. Isi **4 baris catatan estafet** tepat di bawah tiket tersebut:

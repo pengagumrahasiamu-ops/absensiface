@@ -1,6 +1,6 @@
 # Tasklist & Log Estafet — Absensi Kiosk SMAN 3 Bontang
 
-> **ATURAN KETAT:** Daftar 18 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
+> **ATURAN KETAT:** Daftar 19 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
 > Agen AI **dilarang** menambah, menghapus, menggabung, atau mengubah nomor/judul tiket.
 > Baca `task-instruction.md` dan `AGENTS.md` sebelum memulai.
 
@@ -8,7 +8,7 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `18/18 tiket`
+- **Progres:** `19/19 tiket`
 - **Tiket Berikutnya:** `Selesai`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-04`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
@@ -145,3 +145,9 @@
   - **Verifikasi DoD:** `alembic check` (0 drift — 0 migrasi DB, LULUS), `python -c "from app.main import app; from app.workers.celery_app import celery_app; import app.workers.tasks"` (LULUS), `.env.example` memuat `NOTIFICATION_PROVIDER=whatsapp`, `TELEGRAM_BOT_TOKEN=`, `TELEGRAM_SANDBOX_CHAT_ID=` (LULUS), uji integrasi 6 skenario termasuk kegagalan jujur token kosong & HTTP 403/500 (LULUS), uji kirim nyata ke Telegram dengan `NOTIFICATION_PROVIDER=telegram` pada 1 skenario `terlambat` (`message_id=3`) & 1 skenario `tidak_hadir` redaksi lunak (`message_id=4`) dengan `notifications.status = 'terkirim'` di PostgreSQL (LULUS)
   - **Migrasi / `.env`:** Tidak ada migrasi DB dan tidak ada perubahan frontend. Menambahkan `NOTIFICATION_PROVIDER=whatsapp`, `TELEGRAM_BOT_TOKEN=`, dan `TELEGRAM_SANDBOX_CHAT_ID=` khusus di `.env.example` / `.env` (dilarang di tabel `settings`/UI).
   - **Catatan estafet:** Seluruh **18/18 tiket** (Fase 0 s/d Fase 5) telah tuntas dan lulus DoD! `whatsapp_service.py` tetap 100% utuh sebagai kanal produksi default (`NOTIFICATION_PROVIDER=whatsapp`); untuk pengujian lokal cukup setel `NOTIFICATION_PROVIDER=telegram` beserta `TELEGRAM_BOT_TOKEN` & `TELEGRAM_SANDBOX_CHAT_ID` di `.env` (dengan redaksi token otomatis pada `error_message`). Rem hari libur (`mode_libur`, `hari_aktif_sekolah`) serta perilaku senyap `sakit`/`izin` tetap berlaku penuh.
+
+- [x] **ISSUE-19:** Perbaikan Bug Visual Pesan Error Validasi pada Modal & Form Dashboard (`apps/dashboard`) *(Dep: ISSUE-08, ISSUE-14, ISSUE-15, ISSUE-17)*
+  - **File dibuat/diubah:** `apps/dashboard/src/lib/apiClient.ts`, `apps/dashboard/src/features/master-data/MasterDataPage.tsx`, `apps/dashboard/src/features/settings/SettingsPage.tsx`, `apps/dashboard/src/features/face-enrollment/FaceEnrollmentPage.tsx`, `apps/dashboard/src/features/piket/PiketPage.tsx`, `apps/dashboard/src/features/patroli-nisn/PatroliNisnPage.tsx`, `apps/dashboard/src/features/spoofing-logs/SpoofingLogsPage.tsx`
+  - **Verifikasi DoD:** `npx tsc --noEmit` di `apps/dashboard` (0 error — LULUS), `npm run build` di `apps/dashboard` (`tsc --noEmit && vite build` 5.21s, 0 error — LULUS), audit ruang lingkup `git status --short` memastikan 0 perubahan di `backend/` dan `apps/kiosk/` (LULUS)
+  - **Migrasi / `.env`:** Tidak ada perubahan skema database, migrasi Alembic, maupun `.env` (murni perbaikan frontend `apps/dashboard`).
+  - **Catatan estafet:** Seluruh **19/19 tiket** (Fase 0 s/d Fase 5) telah selesai dan lulus DoD! `ApiError` di `apiClient.ts` kini mem-parsing format array validasi FastAPI/Pydantic HTTP `422` (`detail: [{loc, msg}]`) ke `fieldErrors` + ringkasan pesan terbaca. Seluruh 4 modal CRUD di `MasterDataPage` (Kelas, Siswa, Wali Murid, Guru/Admin) kini memisahkan `dialogError` & `fieldErrors` dari error tingkat halaman (`errorMessage`) lengkap dengan validasi inline sisi klien, highlight `border-destructive`, dan pesan `<p className="text-xs text-destructive">` tepat di bawah field terkait. Formulir di `SettingsPage`, `FaceEnrollmentPage` (satuan & bulk), serta modal alasan di `PiketPage`, `PatroliNisnPage`, dan `SpoofingLogsPage` juga telah menampilkan error kontekstual tepat di dalam form/modal masing-masing dengan reset otomatis saat input diubah.

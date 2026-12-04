@@ -9,7 +9,7 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi seluruh AI coding agent (Anti
 - **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin (termasuk pencatatan cepat `sakit`/`izin` oleh Guru Piket), serta notifikasi WhatsApp Cloud API resmi (Meta).
 - **Dokumen Acuan:**
   1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database produksi.
-  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk **18 tiket** eksekusi berurutan (`ISSUE-01` s.d. `ISSUE-18`).
+  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk **19 tiket** eksekusi berurutan (`ISSUE-01` s.d. `ISSUE-19`).
   3. `Task-instruction.md` (*Read-Only*) — pintu masuk universal, protokol *bootstrapping*, dan format estafet antar-model.
   4. `.agents/tasklist.md` (*Read-Write*) — satu-satunya buku log progres dan catatan estafet (*handoff*) antar-sesi/model.
 - **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
@@ -132,7 +132,7 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 1. **Dilarang Memalsukan AI:** Jangan mengganti inferensi MiniFASNet atau InsightFace dengan fungsi *dummy* / `return True` permanen. Gunakan ONNX Runtime sungguhan; jika berkas model `.onnx` belum tersedia di repo, sediakan skrip utilitas pengunduh/verifikasi model beserta instruksi jelasnya di `README.md`.
 2. **Dilarang Bypass Migrasi:** Setiap perubahan model SQLAlchemy **wajib** disertai file migrasi Alembic baru (termasuk penambahan nilai ENUM PostgreSQL secara eksplisit). Jangan mengandalkan `Base.metadata.create_all()` di kode produksi.
 3. **Dilarang Meninggalkan Stub:** Jangan menulis `TODO`, `pass`, atau placeholder kosong pada endpoint/komponen yang menjadi bagian dari tiket aktif.
-4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 18 tiket di `.agents/tasklist.md`.
+4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 19 tiket di `.agents/tasklist.md`.
 
 ---
 
@@ -154,4 +154,4 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
      - `npm run build` lulus (0 error).
    - **Konfigurasi Produksi (`ISSUE-16`):**
      - `docker compose config` lulus validasi sintaks (0 error).
-4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/18 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.
+4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/19 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.

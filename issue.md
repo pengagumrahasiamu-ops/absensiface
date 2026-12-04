@@ -1,9 +1,9 @@
 # issue.md — Peta Tiket Eksekusi Proyek Absensi Kiosk SMAN 3 Bontang
 
-Dokumen ini memecah `PRD.md` (beserta ekstensi operasional & uji coba) menjadi **18 tiket atomik berurutan** (`ISSUE-01` s.d. `ISSUE-18`) di bawah aturan `AGENTS.md`.
+Dokumen ini memecah `PRD.md` (beserta ekstensi operasional & uji coba) menjadi **19 tiket atomik berurutan** (`ISSUE-01` s.d. `ISSUE-19`) di bawah aturan `AGENTS.md`.
 
 > **STATUS DOKUMEN: READ-ONLY.**
-> Agen AI dilarang mengedit berkas ini. Seluruh pencentangan status `[x]`, pembaruan progres `X/18 tiket`, dan catatan estafet wajib ditulis di `.agents/tasklist.md` sesuai panduan pada `task-instruction.md`.
+> Agen AI dilarang mengedit berkas ini. Seluruh pencentangan status `[x]`, pembaruan progres `X/19 tiket`, dan catatan estafet wajib ditulis di `.agents/tasklist.md` sesuai panduan pada `task-instruction.md`.
 
 **Aturan Eksekusi untuk Seluruh Agen AI:**
 
@@ -594,3 +594,67 @@ Dokumen ini memecah `PRD.md` (beserta ekstensi operasional & uji coba) menjadi *
   * `.env.example` memuat `NOTIFICATION_PROVIDER=whatsapp`, `TELEGRAM_BOT_TOKEN=`, dan `TELEGRAM_SANDBOX_CHAT_ID=`.
 
   * Uji kirim nyata dengan `NOTIFICATION_PROVIDER=telegram` pada minimal 1 skenario `terlambat` dan 1 skenario `tidak_hadir` (atau aksi **Kirim Ulang**) mendarat di Telegram tujuan dengan `notifications.status = 'terkirim'`.
+
+### ISSUE-19: Perbaikan Bug Visual Pesan Error Validasi pada Modal & Form Dashboard (`apps/dashboard`)
+
+* **Dependensi:** `ISSUE-08`, `ISSUE-14`, `ISSUE-15`, `ISSUE-17`
+
+* **Konteks Masalah (*Root Cause* untuk Pelaksana):**
+
+  1. Pada `apps/dashboard/src/features/master-data/MasterDataPage.tsx`, keempat modal `<Dialog>` (**Kelas**, **Siswa**, **Wali Murid**, dan **Guru/Admin**) menangkap kegagalan simpan di `handleSaveClass`, `handleSaveStudent`, `handleSaveGuardian`, dan `handleSaveTeacher` menggunakan `setErrorMessage(...)` milik halaman utama. Akibatnya, saat pengguna memasukkan input yang salah (mis. NISN huruf/duplikat, email tidak valid, kata sandi kurang dari 6 karakter, atau nomor WA salah), `<Alert variant="destructive">` justru muncul **di halaman dashboard belakang (tertutup *backdrop* gelap modal)** dan tidak terlihat di dalam form modal yang sedang terbuka.
+
+  2. Pada `apps/dashboard/src/lib/apiClient.ts`, ketika FastAPI/Pydantic mengembalikan galat validasi HTTP `422` (`payload.detail` berupa *array* objek `[{ loc: ["body", "nama_field"], msg: "..." }]`), fungsi `apiRequest` saat ini hanya mengecek `typeof payload.detail === "string"`, sehingga pesan spesifik per kolom hilang dan berubah menjadi pesan generik `"Permintaan gagal (HTTP 422)."`.
+
+* **Ruang Lingkup (Panduan Langkah-demi-Langkah):**
+
+  1. **Perkaya `ApiError` & Parser HTTP 422 di `apps/dashboard/src/lib/apiClient.ts`:**
+
+     * Tambahkan properti `readonly fieldErrors: Record<string, string>` pada class `ApiError` (nilai default `{}`).
+
+     * Saat `!response.ok` dan `Array.isArray(payload.detail)`:
+
+       * Ambil nama kolom dari elemen pada `item.loc` setelah `"body"`/`"query"` (mis. `["body", "nisn"]` → `"nisn"`, `["body", "whatsapp_template_ids", "terlambat"]` → `"whatsapp_template_ids.terlambat"`).
+
+       * Bersihkan awalan `"Value error, "` pada `item.msg` bila ada, simpan ke `fieldErrors[fieldName]`, dan rangkai ringkasan pesan yang jelas ke `detail` agar `error.message` tidak lagi jatuh ke `"Permintaan gagal (HTTP 422)."`.
+
+  2. **Tampilkan Error di Dalam Modal & Inline per Kolom pada `apps/dashboard/src/features/master-data/MasterDataPage.tsx`:**
+
+     * Pisahkan state error halaman utama (`errorMessage` — khusus gagal *load* daftar atau gagal *delete* di luar modal) dari state khusus modal: `dialogError: string | null` dan `fieldErrors: Record<string, string>`.
+
+     * Reset `dialogError = null` dan `fieldErrors = {}` setiap kali `openClassDialog`, `openStudentDialog`, `openGuardianDialog`, atau `openTeacherDialog` dipanggil, serta saat modal ditutup (`onOpenChange`) atau ketika pengguna mengetik ulang pada kolom terkait.
+
+     * Tambahkan validasi awal sisi klien (*client-side validation*) sebelum memanggil API supaya kesalahan input langsung muncul di bawah kolom terkait (tambahkan class `border-destructive focus-visible:ring-destructive` pada `<Input>`/`<select>` yang salah + teks `<p className="text-xs text-destructive">...</p>` tepat di bawahnya):
+
+       * **Dialog Kelas:** `nama_kelas` wajib diisi (minimal 2 karakter).
+
+       * **Dialog Siswa:** `nisn` wajib angka 4–20 digit (`/^[0-9]{4,20}$/`), `nama` wajib minimal 2 karakter, `class_id` wajib terpilih.
+
+       * **Dialog Wali Murid:** `student_id` wajib terpilih (saat tambah baru), `nama` wajib minimal 2 karakter, `no_whatsapp` wajib minimal 9 digit angka setelah dinormalisasi.
+
+       * **Dialog Guru/Admin:** `nama` wajib minimal 2 karakter, `email` wajib berformat email valid, `password` wajib minimal 6 karakter saat tambah baru (atau bila diisi saat edit).
+
+     * Pada blok `catch` di keempat fungsi `handleSave*`: **jangan** memanggil `setErrorMessage(...)` halaman belakang; simpan pesan ke `setDialogError(...)` dan petakan `error.fieldErrors` (jika `error instanceof ApiError`) ke `setFieldErrors(...)`. Render `<Alert variant="destructive">` untuk `dialogError` **di dalam masing-masing `<DialogContent>`** tepat di atas area input/tombol simpan.
+
+  3. **Rapikan Konsistensi Umpan Balik Form pada Halaman Dashboard Lainnya:**
+
+     * `apps/dashboard/src/features/settings/SettingsPage.tsx`: tambahkan validasi inline untuk `jam_buka_gerbang >= jam_tutup_gerbang` dan `hari_aktif_sekolah` kosong, serta tampilkan pesan error simpan juga di dekat tombol **Simpan** pada tab aktif (agar tetap terlihat meskipun layar di-*scroll* ke bawah).
+
+     * `apps/dashboard/src/features/face-enrollment/FaceEnrollmentPage.tsx`: pisahkan error unggah satuan (`singleError`) dan unggah massal (`bulkError`) agar tampil langsung di dalam `<CardContent>` form masing-masing di dekat tombol submit, bukan hanya di bagian paling atas halaman.
+
+     * `apps/dashboard/src/features/piket/PiketPage.tsx`, `patroli-nisn/PatroliNisnPage.tsx`, dan `spoofing-logs/SpoofingLogsPage.tsx`: pertahankan `<Alert variant="destructive">` yang sudah ada di dalam `<DialogContent>`, dan tambahkan *highlight* `border-destructive` pada `<Textarea>` alasan ketika validasi panjang minimal gagal.
+
+  4. **Batasan Ketat (Dilarang Dilanggar):**
+
+     * **Dilarang** mengubah kode `backend/`, skema database, atau membuat migrasi Alembic baru.
+
+     * **Dilarang** mengubah kode `apps/kiosk/`.
+
+     * Gunakan *strict TypeScript* (tanpa tipe `any`) dan komponen UI eksisting di `apps/dashboard/src/components/ui/`.
+
+* **Verifikasi (DoD):**
+
+  * `npx tsc --noEmit` lulus di `apps/dashboard` (0 error).
+
+  * `npm run build` lulus di `apps/dashboard` (0 error).
+
+  * Uji manual di browser pada `/master-data` (Kelas, Siswa, Wali Murid, Guru/Admin): saat sengaja memasukkan input salah atau duplikat, pesan error merah muncul **langsung di dalam modal & di bawah kolom input terkait**, bukan di halaman dashboard belakang.

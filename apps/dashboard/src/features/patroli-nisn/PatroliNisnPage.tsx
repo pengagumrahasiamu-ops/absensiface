@@ -368,7 +368,16 @@ export default function PatroliNisnPage() {
                   id="reject-reason"
                   placeholder="Tuliskan hasil pemeriksaan foto jepretan..."
                   value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
+                  aria-invalid={Boolean(rejectError)}
+                  className={
+                    rejectError
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : undefined
+                  }
+                  onChange={(e) => {
+                    setRejectReason(e.target.value);
+                    setRejectError(null);
+                  }}
                   disabled={rejectSubmitting}
                 />
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -377,7 +386,10 @@ export default function PatroliNisnPage() {
                       key={preset}
                       type="button"
                       disabled={rejectSubmitting}
-                      onClick={() => setRejectReason(preset)}
+                      onClick={() => {
+                        setRejectReason(preset);
+                        setRejectError(null);
+                      }}
                       className="rounded-full border bg-secondary px-2.5 py-1 text-left text-xs text-secondary-foreground transition hover:bg-secondary/80 cursor-pointer"
                     >
                       {preset}

@@ -67,6 +67,7 @@ export default function FaceEnrollmentPage() {
   const [singleReplace, setSingleReplace] = useState<boolean>(false);
   const [singleFiles, setSingleFiles] = useState<File[]>([]);
   const [singleSubmitting, setSingleSubmitting] = useState<boolean>(false);
+  const [singleError, setSingleError] = useState<string | null>(null);
   const [singleResult, setSingleResult] =
     useState<SingleFaceEnrollmentResponse | null>(null);
 
@@ -75,6 +76,7 @@ export default function FaceEnrollmentPage() {
   const [bulkReplace, setBulkReplace] = useState<boolean>(false);
   const [bulkRows, setBulkRows] = useState<BulkPreviewRow[]>([]);
   const [bulkSubmitting, setBulkSubmitting] = useState<boolean>(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkResult, setBulkResult] =
     useState<BulkFaceEnrollmentResponse | null>(null);
 
@@ -148,7 +150,7 @@ export default function FaceEnrollmentPage() {
       return;
     }
     setSingleSubmitting(true);
-    setErrorMessage(null);
+    setSingleError(null);
     setSingleResult(null);
     try {
       const res = await enrollSingleStudentFaces({
@@ -161,7 +163,7 @@ export default function FaceEnrollmentPage() {
       setSingleFiles([]);
       await Promise.all([loadSamples(selectedStudentId), loadActiveStudents()]);
     } catch (error) {
-      setErrorMessage(
+      setSingleError(
         error instanceof ApiError
           ? error.message
           : "Gagal mendaftarkan wajah siswa."
@@ -199,13 +201,14 @@ export default function FaceEnrollmentPage() {
       };
     });
     setBulkRows(rows);
+    setBulkError(null);
     setBulkResult(null);
   };
 
   const handleBulkSubmit = async () => {
     if (bulkRows.length === 0 || !bulkConsent) return;
     setBulkSubmitting(true);
-    setErrorMessage(null);
+    setBulkError(null);
     setBulkResult(null);
     try {
       const mapping: Record<string, string> = {};
@@ -223,7 +226,7 @@ export default function FaceEnrollmentPage() {
       setBulkResult(res);
       await loadActiveStudents();
     } catch (error) {
-      setErrorMessage(
+      setBulkError(
         error instanceof ApiError
           ? error.message
           : "Gagal memproses Bulk Upload foto wajah."
@@ -286,7 +289,10 @@ export default function FaceEnrollmentPage() {
                   />
                   <select
                     value={selectedStudentId}
-                    onChange={(e) => setSelectedStudentId(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedStudentId(e.target.value);
+                      setSingleError(null);
+                    }}
                     className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
                   >
                     {filteredStudents.length === 0 ? (
@@ -311,11 +317,12 @@ export default function FaceEnrollmentPage() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     multiple
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setSingleFiles(
                         e.target.files ? Array.from(e.target.files) : []
-                      )
-                    }
+                      );
+                      setSingleError(null);
+                    }}
                   />
                   {singleFiles.length > 0 && (
                     <p className="text-xs text-muted-foreground">
@@ -355,6 +362,13 @@ export default function FaceEnrollmentPage() {
                     </span>
                   </label>
                 </div>
+
+                {singleError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{singleError}</span>
+                  </Alert>
+                )}
 
                 <Button
                   className="w-full"
@@ -569,6 +583,13 @@ export default function FaceEnrollmentPage() {
                     </TableBody>
                   </Table>
                 </div>
+              )}
+
+              {bulkError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{bulkError}</span>
+                </Alert>
               )}
 
               <Button

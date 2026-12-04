@@ -653,7 +653,16 @@ export default function PiketPage() {
                   id="manual-reason"
                   placeholder="Contoh: Kamera kiosk bermasalah atau siswa lupa NISN..."
                   value={manualReason}
-                  onChange={(e) => setManualReason(e.target.value)}
+                  aria-invalid={Boolean(dialogError)}
+                  className={
+                    dialogError
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : undefined
+                  }
+                  onChange={(e) => {
+                    setManualReason(e.target.value);
+                    setDialogError(null);
+                  }}
                   disabled={submittingManual}
                 />
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -662,7 +671,10 @@ export default function PiketPage() {
                       key={preset}
                       type="button"
                       disabled={submittingManual}
-                      onClick={() => setManualReason(preset)}
+                      onClick={() => {
+                        setManualReason(preset);
+                        setDialogError(null);
+                      }}
                       className="rounded-full border bg-secondary px-2.5 py-1 text-xs text-secondary-foreground transition hover:bg-secondary/80 cursor-pointer"
                     >
                       {preset}
@@ -770,7 +782,16 @@ export default function PiketPage() {
                   id="excused-reason"
                   placeholder="Contoh: Kabar orang tua via telepon — demam..."
                   value={excusedReason}
-                  onChange={(e) => setExcusedReason(e.target.value)}
+                  aria-invalid={Boolean(excusedDialogError)}
+                  className={
+                    excusedDialogError
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : undefined
+                  }
+                  onChange={(e) => {
+                    setExcusedReason(e.target.value);
+                    setExcusedDialogError(null);
+                  }}
                   disabled={submittingExcused}
                 />
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -779,7 +800,10 @@ export default function PiketPage() {
                       key={preset}
                       type="button"
                       disabled={submittingExcused}
-                      onClick={() => setExcusedReason(preset)}
+                      onClick={() => {
+                        setExcusedReason(preset);
+                        setExcusedDialogError(null);
+                      }}
                       className="rounded-full border bg-secondary px-2.5 py-1 text-xs text-secondary-foreground transition hover:bg-secondary/80 cursor-pointer"
                     >
                       {preset}

@@ -56,6 +56,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Editable state for all 10 mandatory settings keys
@@ -123,7 +125,23 @@ export default function SettingsPage() {
     void loadSettings();
   }, [loadSettings]);
 
+  const clearFieldError = (fieldKey: string) => {
+    setSaveError(null);
+    setFieldErrors((prev) => {
+      if (!(fieldKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+  };
+
+  const invalidInputClass = (fieldKey: string) =>
+    fieldErrors[fieldKey]
+      ? "border-destructive focus-visible:ring-destructive"
+      : undefined;
+
   const toggleDay = (dayId: string) => {
+    clearFieldError("hari_aktif_sekolah");
     setHariAktif((prev) =>
       prev.includes(dayId)
         ? prev.filter((d) => d !== dayId)
@@ -132,9 +150,55 @@ export default function SettingsPage() {
   };
 
   const handleSave = async (overrideModeLibur?: boolean) => {
-    setSaving(true);
-    setErrorMessage(null);
+    setSaveError(null);
+    setFieldErrors({});
     setSuccessMessage(null);
+
+    const nextFieldErrors: Record<string, string> = {};
+    if (!jamBuka) {
+      nextFieldErrors.jam_buka_gerbang = "Jam buka gerbang wajib diisi.";
+    }
+    if (!jamTutup) {
+      nextFieldErrors.jam_tutup_gerbang = "Jam tutup gerbang wajib diisi.";
+    }
+    if (jamBuka && jamTutup && jamBuka >= jamTutup) {
+      nextFieldErrors.jam_buka_gerbang =
+        "Jam buka gerbang harus lebih awal daripada jam tutup gerbang.";
+      nextFieldErrors.jam_tutup_gerbang =
+        "Jam tutup gerbang harus lebih akhir daripada jam buka gerbang.";
+    }
+    if (!jamBatas) {
+      nextFieldErrors.jam_batas_terlambat = "Jam batas terlambat wajib diisi.";
+    }
+    if (!batasTidakHadir) {
+      nextFieldErrors.batas_kirim_tidak_hadir =
+        "Batas kirim kabar tidak hadir wajib diisi.";
+    }
+    if (Number.isNaN(gracePeriod) || gracePeriod < 0 || gracePeriod > 60) {
+      nextFieldErrors.grace_period_menit =
+        "Toleransi antrean harus berada antara 0 sampai 60 menit.";
+    }
+    if (hariAktif.length === 0) {
+      nextFieldErrors.hari_aktif_sekolah =
+        "Pilih minimal 1 hari sekolah aktif.";
+    }
+    if (!waTplLate.trim()) {
+      nextFieldErrors["whatsapp_template_ids.terlambat"] =
+        "Nama template terlambat wajib diisi.";
+    }
+    if (!waTplAbsent.trim()) {
+      nextFieldErrors["whatsapp_template_ids.tidak_hadir"] =
+        "Nama template tidak hadir wajib diisi.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      const firstMessage = Object.values(nextFieldErrors)[0];
+      setSaveError(firstMessage);
+      return;
+    }
+
+    setSaving(true);
     try {
       const nextModeLibur =
         typeof overrideModeLibur === "boolean" ? overrideModeLibur : modeLibur;
@@ -156,11 +220,14 @@ export default function SettingsPage() {
       hydrateForm(updated);
       setSuccessMessage("Pengaturan sekolah berhasil disimpan.");
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : "Gagal menyimpan pengaturan sekolah."
-      );
+      if (error instanceof ApiError) {
+        setSaveError(error.message);
+        if (Object.keys(error.fieldErrors).length > 0) {
+          setFieldErrors(error.fieldErrors);
+        }
+      } else {
+        setSaveError("Gagal menyimpan pengaturan sekolah.");
+      }
     } finally {
       setSaving(false);
     }
@@ -237,7 +304,13 @@ export default function SettingsPage() {
         </Alert>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(nextTab) => {
+          setActiveTab(nextTab);
+          setSaveError(null);
+        }}
+      >
         <TabsList>
           <TabsTrigger value="school">
             <Clock className="h-4 w-4" />
@@ -302,8 +375,19 @@ export default function SettingsPage() {
                     id="jam-buka"
                     type="time"
                     value={jamBuka}
-                    onChange={(e) => setJamBuka(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.jam_buka_gerbang)}
+                    className={invalidInputClass("jam_buka_gerbang")}
+                    onChange={(e) => {
+                      setJamBuka(e.target.value);
+                      clearFieldError("jam_buka_gerbang");
+                      clearFieldError("jam_tutup_gerbang");
+                    }}
                   />
+                  {fieldErrors.jam_buka_gerbang && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.jam_buka_gerbang}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="jam-tutup">Jam Tutup Gerbang</Label>
@@ -311,8 +395,19 @@ export default function SettingsPage() {
                     id="jam-tutup"
                     type="time"
                     value={jamTutup}
-                    onChange={(e) => setJamTutup(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.jam_tutup_gerbang)}
+                    className={invalidInputClass("jam_tutup_gerbang")}
+                    onChange={(e) => {
+                      setJamTutup(e.target.value);
+                      clearFieldError("jam_buka_gerbang");
+                      clearFieldError("jam_tutup_gerbang");
+                    }}
                   />
+                  {fieldErrors.jam_tutup_gerbang && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.jam_tutup_gerbang}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="jam-batas">Jam Batas Terlambat</Label>
@@ -320,8 +415,18 @@ export default function SettingsPage() {
                     id="jam-batas"
                     type="time"
                     value={jamBatas}
-                    onChange={(e) => setJamBatas(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.jam_batas_terlambat)}
+                    className={invalidInputClass("jam_batas_terlambat")}
+                    onChange={(e) => {
+                      setJamBatas(e.target.value);
+                      clearFieldError("jam_batas_terlambat");
+                    }}
                   />
+                  {fieldErrors.jam_batas_terlambat && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.jam_batas_terlambat}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="grace-period">
@@ -333,13 +438,22 @@ export default function SettingsPage() {
                     min={0}
                     max={60}
                     value={gracePeriod}
-                    onChange={(e) =>
-                      setGracePeriod(Math.max(0, Number(e.target.value) || 0))
-                    }
+                    aria-invalid={Boolean(fieldErrors.grace_period_menit)}
+                    className={invalidInputClass("grace_period_menit")}
+                    onChange={(e) => {
+                      setGracePeriod(Math.max(0, Number(e.target.value) || 0));
+                      clearFieldError("grace_period_menit");
+                    }}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Jeda menit tambahan setelah jam batas sebelum dicap terlambat.
-                  </p>
+                  {fieldErrors.grace_period_menit ? (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.grace_period_menit}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Jeda menit tambahan setelah jam batas sebelum dicap terlambat.
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="batas-absent">
@@ -349,17 +463,34 @@ export default function SettingsPage() {
                     id="batas-absent"
                     type="time"
                     value={batasTidakHadir}
-                    onChange={(e) => setBatasTidakHadir(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.batas_kirim_tidak_hadir)}
+                    className={invalidInputClass("batas_kirim_tidak_hadir")}
+                    onChange={(e) => {
+                      setBatasTidakHadir(e.target.value);
+                      clearFieldError("batas_kirim_tidak_hadir");
+                    }}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Waktu Celery Beat menandai siswa belum hadir &amp; mengirim WA.
-                  </p>
+                  {fieldErrors.batas_kirim_tidak_hadir ? (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.batas_kirim_tidak_hadir}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Waktu Celery Beat menandai siswa belum hadir &amp; mengirim WA.
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label>Hari Aktif Sekolah (`hari_aktif_sekolah`)</Label>
-                <div className="flex flex-wrap gap-2">
+                <div
+                  className={`flex flex-wrap gap-2 rounded-lg ${
+                    fieldErrors.hari_aktif_sekolah
+                      ? "border border-destructive p-2"
+                      : ""
+                  }`}
+                >
                   {ALL_WEEKDAYS.map((day) => {
                     const active = hariAktif.includes(day.id);
                     return (
@@ -378,6 +509,11 @@ export default function SettingsPage() {
                     );
                   })}
                 </div>
+                {fieldErrors.hari_aktif_sekolah && (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.hari_aktif_sekolah}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2 rounded-lg border bg-muted/40 p-4">
@@ -405,6 +541,13 @@ export default function SettingsPage() {
                   terjadi <em>false reject</em> akibat silau cahaya pagi di gerbang.
                 </p>
               </div>
+
+              {saveError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{saveError}</span>
+                </Alert>
+              )}
 
               <Button disabled={saving} onClick={() => void handleSave()}>
                 <Save className="h-4 w-4" />
@@ -458,8 +601,18 @@ export default function SettingsPage() {
                   id="wa-phone-id"
                   placeholder="Contoh: 123456789012345"
                   value={waPhoneId}
-                  onChange={(e) => setWaPhoneId(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.whatsapp_phone_number_id)}
+                  className={invalidInputClass("whatsapp_phone_number_id")}
+                  onChange={(e) => {
+                    setWaPhoneId(e.target.value);
+                    clearFieldError("whatsapp_phone_number_id");
+                  }}
                 />
+                {fieldErrors.whatsapp_phone_number_id && (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.whatsapp_phone_number_id}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -470,8 +623,22 @@ export default function SettingsPage() {
                   <Input
                     id="wa-tpl-late"
                     value={waTplLate}
-                    onChange={(e) => setWaTplLate(e.target.value)}
+                    aria-invalid={Boolean(
+                      fieldErrors["whatsapp_template_ids.terlambat"]
+                    )}
+                    className={invalidInputClass(
+                      "whatsapp_template_ids.terlambat"
+                    )}
+                    onChange={(e) => {
+                      setWaTplLate(e.target.value);
+                      clearFieldError("whatsapp_template_ids.terlambat");
+                    }}
                   />
+                  {fieldErrors["whatsapp_template_ids.terlambat"] && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors["whatsapp_template_ids.terlambat"]}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="wa-tpl-absent">
@@ -480,10 +647,31 @@ export default function SettingsPage() {
                   <Input
                     id="wa-tpl-absent"
                     value={waTplAbsent}
-                    onChange={(e) => setWaTplAbsent(e.target.value)}
+                    aria-invalid={Boolean(
+                      fieldErrors["whatsapp_template_ids.tidak_hadir"]
+                    )}
+                    className={invalidInputClass(
+                      "whatsapp_template_ids.tidak_hadir"
+                    )}
+                    onChange={(e) => {
+                      setWaTplAbsent(e.target.value);
+                      clearFieldError("whatsapp_template_ids.tidak_hadir");
+                    }}
                   />
+                  {fieldErrors["whatsapp_template_ids.tidak_hadir"] && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors["whatsapp_template_ids.tidak_hadir"]}
+                    </p>
+                  )}
                 </div>
               </div>
+
+              {saveError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{saveError}</span>
+                </Alert>
+              )}
 
               <Button disabled={saving} onClick={() => void handleSave()}>
                 <Save className="h-4 w-4" />
@@ -614,9 +802,10 @@ export default function SettingsPage() {
                 min={0}
                 max={3650}
                 value={purgeDays}
-                onChange={(e) =>
-                  setPurgeDays(Math.max(0, Number(e.target.value) || 0))
-                }
+                onChange={(e) => {
+                  setPurgeDays(Math.max(0, Number(e.target.value) || 0));
+                  setPurgeError(null);
+                }}
               />
             </div>
 
@@ -624,7 +813,10 @@ export default function SettingsPage() {
               <input
                 type="checkbox"
                 checked={purgeStepChecked}
-                onChange={(e) => setPurgeStepChecked(e.target.checked)}
+                onChange={(e) => {
+                  setPurgeStepChecked(e.target.checked);
+                  setPurgeError(null);
+                }}
                 className="mt-0.5 h-4 w-4 shrink-0 rounded border-input"
               />
               <span>
@@ -642,7 +834,16 @@ export default function SettingsPage() {
                 id="purge-phrase"
                 placeholder={CONFIRM_PHRASE}
                 value={purgeConfirmInput}
-                onChange={(e) => setPurgeConfirmInput(e.target.value)}
+                aria-invalid={Boolean(purgeError)}
+                className={
+                  purgeError
+                    ? "border-destructive focus-visible:ring-destructive"
+                    : undefined
+                }
+                onChange={(e) => {
+                  setPurgeConfirmInput(e.target.value);
+                  setPurgeError(null);
+                }}
               />
             </div>
           </div>

@@ -117,6 +117,35 @@ export default function MasterDataPage() {
   const [teaActive, setTeaActive] = useState<boolean>(true);
 
   const [saving, setSaving] = useState<boolean>(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const resetDialogErrors = () => {
+    setDialogError(null);
+    setFieldErrors({});
+  };
+
+  const clearFieldError = (fieldKey: string) => {
+    setFieldErrors((prev) => {
+      if (!(fieldKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+    setDialogError(null);
+  };
+
+  const invalidInputClass = (fieldKey: string): string | undefined =>
+    fieldErrors[fieldKey]
+      ? "border-destructive focus-visible:ring-destructive"
+      : undefined;
+
+  const invalidSelectClass = (fieldKey: string): string =>
+    `flex h-9 w-full rounded-md border bg-background px-3 py-1 text-sm ${
+      fieldErrors[fieldKey]
+        ? "border-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+        : "border-input"
+    }`;
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -149,6 +178,7 @@ export default function MasterDataPage() {
 
   // --- Class handlers ---
   const openClassDialog = (cls?: ClassItem) => {
+    resetDialogErrors();
     setEditingClass(cls ?? null);
     setClassName(cls?.nama_kelas ?? "");
     setClassTingkat(cls?.tingkat ?? "XII");
@@ -157,11 +187,22 @@ export default function MasterDataPage() {
   };
 
   const handleSaveClass = async () => {
+    const trimmedName = className.trim();
+    const localErrors: Record<string, string> = {};
+    if (trimmedName.length < 2) {
+      localErrors.nama_kelas = "Nama kelas wajib diisi (minimal 2 karakter).";
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
+      setDialogError("Periksa kembali kolom yang ditandai merah.");
+      return;
+    }
+
     setSaving(true);
-    setErrorMessage(null);
+    resetDialogErrors();
     try {
       const payload = {
-        nama_kelas: className.trim(),
+        nama_kelas: trimmedName,
         tingkat: classTingkat,
         wali_kelas_id: classWaliId || null,
       };
@@ -175,9 +216,14 @@ export default function MasterDataPage() {
       setClassDialogOpen(false);
       await loadAll();
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError ? error.message : "Gagal menyimpan kelas."
-      );
+      if (error instanceof ApiError) {
+        setDialogError(error.message);
+        if (Object.keys(error.fieldErrors).length > 0) {
+          setFieldErrors(error.fieldErrors);
+        }
+      } else {
+        setDialogError("Gagal menyimpan kelas.");
+      }
     } finally {
       setSaving(false);
     }
@@ -199,6 +245,7 @@ export default function MasterDataPage() {
 
   // --- Student handlers ---
   const openStudentDialog = (stu?: StudentItem) => {
+    resetDialogErrors();
     setEditingStudent(stu ?? null);
     setStuNisn(stu?.nisn ?? "");
     setStuNama(stu?.nama ?? "");
@@ -209,12 +256,30 @@ export default function MasterDataPage() {
   };
 
   const handleSaveStudent = async () => {
+    const trimmedNisn = stuNisn.trim();
+    const trimmedNama = stuNama.trim();
+    const localErrors: Record<string, string> = {};
+    if (!/^[0-9]{4,20}$/.test(trimmedNisn)) {
+      localErrors.nisn = "NISN harus berupa 4–20 digit angka tanpa huruf atau spasi.";
+    }
+    if (trimmedNama.length < 2) {
+      localErrors.nama = "Nama lengkap siswa wajib diisi (minimal 2 karakter).";
+    }
+    if (!stuClassId) {
+      localErrors.class_id = "Pilih kelas siswa terlebih dahulu.";
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
+      setDialogError("Periksa kembali kolom data siswa yang ditandai merah.");
+      return;
+    }
+
     setSaving(true);
-    setErrorMessage(null);
+    resetDialogErrors();
     try {
       const payload = {
-        nisn: stuNisn.trim(),
-        nama: stuNama.trim(),
+        nisn: trimmedNisn,
+        nama: trimmedNama,
         class_id: stuClassId,
         jenis_kelamin: stuGender,
         status_aktif: stuActive,
@@ -229,9 +294,14 @@ export default function MasterDataPage() {
       setStudentDialogOpen(false);
       await loadAll();
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError ? error.message : "Gagal menyimpan siswa."
-      );
+      if (error instanceof ApiError) {
+        setDialogError(error.message);
+        if (Object.keys(error.fieldErrors).length > 0) {
+          setFieldErrors(error.fieldErrors);
+        }
+      } else {
+        setDialogError("Gagal menyimpan siswa.");
+      }
     } finally {
       setSaving(false);
     }
@@ -259,6 +329,7 @@ export default function MasterDataPage() {
 
   // --- Guardian handlers ---
   const openGuardianDialog = (g?: GuardianItem) => {
+    resetDialogErrors();
     setEditingGuardian(g ?? null);
     setGuaStudentId(g?.student_id ?? students[0]?.id ?? "");
     setGuaNama(g?.nama ?? "");
@@ -269,33 +340,58 @@ export default function MasterDataPage() {
   };
 
   const handleSaveGuardian = async () => {
+    const trimmedNama = guaNama.trim();
+    const trimmedWa = guaWhatsapp.trim();
+    const waDigits = trimmedWa.replace(/\D+/g, "");
+    const localErrors: Record<string, string> = {};
+    if (!editingGuardian && !guaStudentId) {
+      localErrors.student_id = "Pilih siswa terlebih dahulu.";
+    }
+    if (trimmedNama.length < 2) {
+      localErrors.nama = "Nama wali murid wajib diisi (minimal 2 karakter).";
+    }
+    if (waDigits.length < 9) {
+      localErrors.no_whatsapp =
+        "Nomor WhatsApp wajib minimal 9 digit angka (contoh: 0812xxxxxxxx).";
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
+      setDialogError("Periksa kembali kolom data wali murid yang ditandai merah.");
+      return;
+    }
+
     setSaving(true);
-    setErrorMessage(null);
+    resetDialogErrors();
     try {
       if (editingGuardian) {
         await updateGuardian(editingGuardian.id, {
-          nama: guaNama.trim(),
+          nama: trimmedNama,
           hubungan: guaHubungan,
-          no_whatsapp: guaWhatsapp.trim(),
+          no_whatsapp: trimmedWa,
           is_primary: guaPrimary,
         });
-        setSuccessMessage(`Data wali ${guaNama} berhasil diperbarui.`);
+        setSuccessMessage(`Data wali ${trimmedNama} berhasil diperbarui.`);
       } else {
         await createGuardian({
           student_id: guaStudentId,
-          nama: guaNama.trim(),
+          nama: trimmedNama,
           hubungan: guaHubungan,
-          no_whatsapp: guaWhatsapp.trim(),
+          no_whatsapp: trimmedWa,
           is_primary: guaPrimary,
         });
-        setSuccessMessage(`Wali murid ${guaNama} berhasil ditambahkan.`);
+        setSuccessMessage(`Wali murid ${trimmedNama} berhasil ditambahkan.`);
       }
       setGuardianDialogOpen(false);
       await loadAll();
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError ? error.message : "Gagal menyimpan data wali."
-      );
+      if (error instanceof ApiError) {
+        setDialogError(error.message);
+        if (Object.keys(error.fieldErrors).length > 0) {
+          setFieldErrors(error.fieldErrors);
+        }
+      } else {
+        setDialogError("Gagal menyimpan data wali.");
+      }
     } finally {
       setSaving(false);
     }
@@ -317,6 +413,7 @@ export default function MasterDataPage() {
 
   // --- Teacher handlers ---
   const openTeacherDialog = (t?: TeacherItem) => {
+    resetDialogErrors();
     setEditingTeacher(t ?? null);
     setTeaNama(t?.nama ?? "");
     setTeaEmail(t?.email ?? "");
@@ -328,36 +425,62 @@ export default function MasterDataPage() {
   };
 
   const handleSaveTeacher = async () => {
+    const trimmedNama = teaNama.trim();
+    const trimmedEmail = teaEmail.trim();
+    const trimmedPass = teaPassword.trim();
+    const localErrors: Record<string, string> = {};
+    if (trimmedNama.length < 2) {
+      localErrors.nama = "Nama lengkap wajib diisi (minimal 2 karakter).";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      localErrors.email = "Format alamat email login tidak valid.";
+    }
+    if (!editingTeacher && trimmedPass.length < 6) {
+      localErrors.password = "Kata sandi wajib diisi (minimal 6 karakter).";
+    } else if (editingTeacher && trimmedPass.length > 0 && trimmedPass.length < 6) {
+      localErrors.password = "Kata sandi baru minimal 6 karakter.";
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
+      setDialogError("Periksa kembali kolom akun guru/admin yang ditandai merah.");
+      return;
+    }
+
     setSaving(true);
-    setErrorMessage(null);
+    resetDialogErrors();
     try {
       if (editingTeacher) {
         await updateTeacher(editingTeacher.id, {
-          nama: teaNama.trim(),
-          email: teaEmail.trim(),
-          ...(teaPassword.trim() ? { password: teaPassword.trim() } : {}),
+          nama: trimmedNama,
+          email: trimmedEmail,
+          ...(trimmedPass ? { password: trimmedPass } : {}),
           no_hp: teaHp.trim() || null,
           role: teaRole,
           is_active: teaActive,
         });
-        setSuccessMessage(`Akun ${teaNama} berhasil diperbarui.`);
+        setSuccessMessage(`Akun ${trimmedNama} berhasil diperbarui.`);
       } else {
         await createTeacher({
-          nama: teaNama.trim(),
-          email: teaEmail.trim(),
+          nama: trimmedNama,
+          email: trimmedEmail,
           password: teaPassword,
           no_hp: teaHp.trim() || null,
           role: teaRole,
           is_active: teaActive,
         });
-        setSuccessMessage(`Akun ${teaNama} berhasil ditambahkan.`);
+        setSuccessMessage(`Akun ${trimmedNama} berhasil ditambahkan.`);
       }
       setTeacherDialogOpen(false);
       await loadAll();
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError ? error.message : "Gagal menyimpan akun guru."
-      );
+      if (error instanceof ApiError) {
+        setDialogError(error.message);
+        if (Object.keys(error.fieldErrors).length > 0) {
+          setFieldErrors(error.fieldErrors);
+        }
+      } else {
+        setDialogError("Gagal menyimpan akun guru.");
+      }
     } finally {
       setSaving(false);
     }
@@ -790,7 +913,13 @@ export default function MasterDataPage() {
       </Tabs>
 
       {/* DIALOG KELAS */}
-      <Dialog open={classDialogOpen} onOpenChange={setClassDialogOpen}>
+      <Dialog
+        open={classDialogOpen}
+        onOpenChange={(open) => {
+          setClassDialogOpen(open);
+          if (!open) resetDialogErrors();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -801,32 +930,57 @@ export default function MasterDataPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {dialogError && (
+              <Alert variant="destructive">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{dialogError}</span>
+              </Alert>
+            )}
             <div className="space-y-1">
               <Label>Nama Kelas</Label>
               <Input
                 placeholder="Contoh: XII IPA 1"
                 value={className}
-                onChange={(e) => setClassName(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.nama_kelas)}
+                className={invalidInputClass("nama_kelas")}
+                onChange={(e) => {
+                  setClassName(e.target.value);
+                  clearFieldError("nama_kelas");
+                }}
               />
+              {fieldErrors.nama_kelas && (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.nama_kelas}
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>Tingkat</Label>
               <select
                 value={classTingkat}
-                onChange={(e) => setClassTingkat(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                onChange={(e) => {
+                  setClassTingkat(e.target.value);
+                  clearFieldError("tingkat");
+                }}
+                className={invalidSelectClass("tingkat")}
               >
                 <option value="X">X</option>
                 <option value="XI">XI</option>
                 <option value="XII">XII</option>
               </select>
+              {fieldErrors.tingkat && (
+                <p className="text-xs text-destructive">{fieldErrors.tingkat}</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>Wali Kelas (Opsional)</Label>
               <select
                 value={classWaliId}
-                onChange={(e) => setClassWaliId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                onChange={(e) => {
+                  setClassWaliId(e.target.value);
+                  clearFieldError("wali_kelas_id");
+                }}
+                className={invalidSelectClass("wali_kelas_id")}
               >
                 <option value="">— Tanpa Wali Kelas —</option>
                 {teachers.map((t) => (
@@ -838,7 +992,13 @@ export default function MasterDataPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setClassDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setClassDialogOpen(false);
+                resetDialogErrors();
+              }}
+            >
               Batal
             </Button>
             <Button disabled={saving} onClick={() => void handleSaveClass()}>
@@ -849,7 +1009,13 @@ export default function MasterDataPage() {
       </Dialog>
 
       {/* DIALOG SISWA */}
-      <Dialog open={studentDialogOpen} onOpenChange={setStudentDialogOpen}>
+      <Dialog
+        open={studentDialogOpen}
+        onOpenChange={(open) => {
+          setStudentDialogOpen(open);
+          if (!open) resetDialogErrors();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -860,29 +1026,54 @@ export default function MasterDataPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {dialogError && (
+              <Alert variant="destructive">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{dialogError}</span>
+              </Alert>
+            )}
             <div className="space-y-1">
               <Label>NISN</Label>
               <Input
                 placeholder="Contoh: 0081234567"
                 value={stuNisn}
-                onChange={(e) => setStuNisn(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.nisn)}
+                className={invalidInputClass("nisn")}
+                onChange={(e) => {
+                  setStuNisn(e.target.value);
+                  clearFieldError("nisn");
+                }}
               />
+              {fieldErrors.nisn && (
+                <p className="text-xs text-destructive">{fieldErrors.nisn}</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>Nama Lengkap</Label>
               <Input
                 placeholder="Nama lengkap siswa"
                 value={stuNama}
-                onChange={(e) => setStuNama(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.nama)}
+                className={invalidInputClass("nama")}
+                onChange={(e) => {
+                  setStuNama(e.target.value);
+                  clearFieldError("nama");
+                }}
               />
+              {fieldErrors.nama && (
+                <p className="text-xs text-destructive">{fieldErrors.nama}</p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Kelas</Label>
                 <select
                   value={stuClassId}
-                  onChange={(e) => setStuClassId(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                  onChange={(e) => {
+                    setStuClassId(e.target.value);
+                    clearFieldError("class_id");
+                  }}
+                  className={invalidSelectClass("class_id")}
                 >
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -890,13 +1081,18 @@ export default function MasterDataPage() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.class_id && (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.class_id}
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label>Jenis Kelamin</Label>
                 <select
                   value={stuGender}
                   onChange={(e) => setStuGender(e.target.value as "L" | "P")}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                  className={invalidSelectClass("jenis_kelamin")}
                 >
                   <option value="L">Laki-laki (L)</option>
                   <option value="P">Perempuan (P)</option>
@@ -916,7 +1112,10 @@ export default function MasterDataPage() {
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setStudentDialogOpen(false)}
+              onClick={() => {
+                setStudentDialogOpen(false);
+                resetDialogErrors();
+              }}
             >
               Batal
             </Button>
@@ -928,7 +1127,13 @@ export default function MasterDataPage() {
       </Dialog>
 
       {/* DIALOG WALI */}
-      <Dialog open={guardianDialogOpen} onOpenChange={setGuardianDialogOpen}>
+      <Dialog
+        open={guardianDialogOpen}
+        onOpenChange={(open) => {
+          setGuardianDialogOpen(open);
+          if (!open) resetDialogErrors();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -939,13 +1144,22 @@ export default function MasterDataPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {dialogError && (
+              <Alert variant="destructive">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{dialogError}</span>
+              </Alert>
+            )}
             {!editingGuardian && (
               <div className="space-y-1">
                 <Label>Siswa</Label>
                 <select
                   value={guaStudentId}
-                  onChange={(e) => setGuaStudentId(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                  onChange={(e) => {
+                    setGuaStudentId(e.target.value);
+                    clearFieldError("student_id");
+                  }}
+                  className={invalidSelectClass("student_id")}
                 >
                   {students.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -953,14 +1167,27 @@ export default function MasterDataPage() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.student_id && (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.student_id}
+                  </p>
+                )}
               </div>
             )}
             <div className="space-y-1">
               <Label>Nama Wali</Label>
               <Input
                 value={guaNama}
-                onChange={(e) => setGuaNama(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.nama)}
+                className={invalidInputClass("nama")}
+                onChange={(e) => {
+                  setGuaNama(e.target.value);
+                  clearFieldError("nama");
+                }}
               />
+              {fieldErrors.nama && (
+                <p className="text-xs text-destructive">{fieldErrors.nama}</p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -970,7 +1197,7 @@ export default function MasterDataPage() {
                   onChange={(e) =>
                     setGuaHubungan(e.target.value as "ayah" | "ibu" | "wali")
                   }
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                  className={invalidSelectClass("hubungan")}
                 >
                   <option value="ayah">Ayah</option>
                   <option value="ibu">Ibu</option>
@@ -982,8 +1209,18 @@ export default function MasterDataPage() {
                 <Input
                   placeholder="0812xxxxxxxx"
                   value={guaWhatsapp}
-                  onChange={(e) => setGuaWhatsapp(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.no_whatsapp)}
+                  className={invalidInputClass("no_whatsapp")}
+                  onChange={(e) => {
+                    setGuaWhatsapp(e.target.value);
+                    clearFieldError("no_whatsapp");
+                  }}
                 />
+                {fieldErrors.no_whatsapp && (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.no_whatsapp}
+                  </p>
+                )}
               </div>
             </div>
             <label className="flex items-center gap-2 pt-1 text-sm">
@@ -999,7 +1236,10 @@ export default function MasterDataPage() {
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setGuardianDialogOpen(false)}
+              onClick={() => {
+                setGuardianDialogOpen(false);
+                resetDialogErrors();
+              }}
             >
               Batal
             </Button>
@@ -1011,7 +1251,13 @@ export default function MasterDataPage() {
       </Dialog>
 
       {/* DIALOG GURU / ADMIN */}
-      <Dialog open={teacherDialogOpen} onOpenChange={setTeacherDialogOpen}>
+      <Dialog
+        open={teacherDialogOpen}
+        onOpenChange={(open) => {
+          setTeacherDialogOpen(open);
+          if (!open) resetDialogErrors();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -1024,20 +1270,42 @@ export default function MasterDataPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {dialogError && (
+              <Alert variant="destructive">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{dialogError}</span>
+              </Alert>
+            )}
             <div className="space-y-1">
               <Label>Nama Lengkap</Label>
               <Input
                 value={teaNama}
-                onChange={(e) => setTeaNama(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.nama)}
+                className={invalidInputClass("nama")}
+                onChange={(e) => {
+                  setTeaNama(e.target.value);
+                  clearFieldError("nama");
+                }}
               />
+              {fieldErrors.nama && (
+                <p className="text-xs text-destructive">{fieldErrors.nama}</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>Email Login</Label>
               <Input
                 type="email"
                 value={teaEmail}
-                onChange={(e) => setTeaEmail(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.email)}
+                className={invalidInputClass("email")}
+                onChange={(e) => {
+                  setTeaEmail(e.target.value);
+                  clearFieldError("email");
+                }}
               />
+              {fieldErrors.email && (
+                <p className="text-xs text-destructive">{fieldErrors.email}</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>
@@ -1046,23 +1314,43 @@ export default function MasterDataPage() {
               <Input
                 type="password"
                 value={teaPassword}
-                onChange={(e) => setTeaPassword(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.password)}
+                className={invalidInputClass("password")}
+                onChange={(e) => {
+                  setTeaPassword(e.target.value);
+                  clearFieldError("password");
+                }}
               />
+              {fieldErrors.password && (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>No. HP (Opsional)</Label>
                 <Input
                   value={teaHp}
-                  onChange={(e) => setTeaHp(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.no_hp)}
+                  className={invalidInputClass("no_hp")}
+                  onChange={(e) => {
+                    setTeaHp(e.target.value);
+                    clearFieldError("no_hp");
+                  }}
                 />
+                {fieldErrors.no_hp && (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.no_hp}
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label>Role</Label>
                 <select
                   value={teaRole}
                   onChange={(e) => setTeaRole(e.target.value as UserRole)}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                  className={invalidSelectClass("role")}
                 >
                   <option value="guru_piket">Guru Piket</option>
                   <option value="admin">Admin</option>
@@ -1082,7 +1370,10 @@ export default function MasterDataPage() {
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setTeacherDialogOpen(false)}
+              onClick={() => {
+                setTeacherDialogOpen(false);
+                resetDialogErrors();
+              }}
             >
               Batal
             </Button>
