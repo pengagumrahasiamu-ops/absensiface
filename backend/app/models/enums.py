@@ -27,6 +27,8 @@ class AttendanceStatus(StrEnum):
     TEPAT_WAKTU = "tepat_waktu"
     TERLAMBAT = "terlambat"
     TIDAK_HADIR = "tidak_hadir"
+    SAKIT = "sakit"
+    IZIN = "izin"
 
 
 class NotificationType(StrEnum):

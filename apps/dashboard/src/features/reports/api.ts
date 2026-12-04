@@ -11,6 +11,8 @@ export interface DailyReportSummary {
   tepat_waktu_count: number;
   terlambat_count: number;
   tidak_hadir_count: number;
+  sakit_count: number;
+  izin_count: number;
   wajah_count: number;
   nisn_count: number;
   manual_count: number;

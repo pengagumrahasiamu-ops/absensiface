@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -36,6 +37,18 @@ class ManualAttendanceRequest(BaseModel):
         min_length=3,
         max_length=500,
         description="Alasan singkat pencatatan manual oleh guru piket",
+    )
+
+
+class ExcusedAttendanceRequest(BaseModel):
+    student_id: UUID
+    status: Literal["sakit", "izin"] = Field(
+        description="Status ketidakhadiran berizin: hanya 'sakit' atau 'izin' (tanpa dispensasi)"
+    )
+    catatan: str = Field(
+        min_length=3,
+        max_length=500,
+        description="Alasan singkat sakit/izin yang dicatat guru piket",
     )
 
 

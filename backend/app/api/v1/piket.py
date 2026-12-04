@@ -9,18 +9,20 @@ from app.db.session import get_db
 from app.models import (
     Attendance,
     AttendanceMethod,
+    AttendanceStatus,
     SchoolClass,
     Student,
     Teacher,
 )
 from app.schemas.piket import (
+    ExcusedAttendanceRequest,
     ManualAttendanceItem,
     ManualAttendanceRequest,
     ManualHistoryResponse,
     PiketStudentSearchItem,
     PiketStudentSearchResponse,
 )
-from app.services.attendance_service import attendance_service
+from app.services.attendance_service import AlreadyPresentError, attendance_service
 
 router = APIRouter(prefix="/piket", tags=["piket"])
 
@@ -136,6 +138,8 @@ def record_manual_attendance(
         photo_bytes=None,
         dicatat_oleh=current_user.id,
         catatan=cleaned_note,
+        allow_overwrite_excused=True,
+        recorder_name=current_user.nama,
     )
 
     if recorded.already_recorded:
@@ -145,6 +149,86 @@ def record_manual_attendance(
         )
 
     att = recorded.attendance
+    return ManualAttendanceItem(
+        attendance_id=att.id,
+        student_id=student.id,
+        nisn=student.nisn,
+        student_name=student.nama,
+        nama_kelas=school_class.nama_kelas,
+        tanggal=att.tanggal,
+        jam_masuk=att.jam_masuk.strftime("%H:%M:%S") if att.jam_masuk else None,
+        metode=att.metode,
+        status=att.status,
+        menit_terlambat=att.menit_terlambat,
+        foto_bukti_url=att.foto_bukti_url,
+        dicatat_oleh=att.dicatat_oleh,
+        dicatat_oleh_nama=current_user.nama,
+        catatan=att.catatan,
+        created_at=att.created_at,
+    )
+
+
+@router.post(
+    "/excused-attendance",
+    response_model=ManualAttendanceItem,
+    status_code=status.HTTP_200_OK,
+)
+def record_excused_attendance(
+    payload: ExcusedAttendanceRequest,
+    current_user: Teacher = Depends(require_staff),
+    db: Session = Depends(get_db),
+) -> ManualAttendanceItem:
+    """Mencatat status `sakit` atau `izin` secara cepat oleh Guru Piket (SENYAP tanpa WA).
+
+    Logika upsert harian (AGENTS.md §4C & §4E):
+    - Belum ada baris -> buat baris baru (`jam_masuk=None`, `metode='manual'`, `foto_bukti_url=None`).
+    - Sudah `tidak_hadir` (atau `sakit`/`izin`) -> timpa dengan jejak audit di `catatan`.
+    - Sudah `tepat_waktu` atau `terlambat` -> tolak HTTP 409 Conflict.
+    - Dilarang membuat baris `notifications` atau memicu Celery task WhatsApp.
+    """
+    cleaned_note = payload.catatan.strip()
+    if len(cleaned_note) < 3:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Catatan alasan sakit/izin minimal 3 karakter.",
+        )
+
+    row = db.execute(
+        select(Student, SchoolClass)
+        .join(SchoolClass, Student.class_id == SchoolClass.id)
+        .where(
+            Student.id == payload.student_id,
+            Student.status_aktif.is_(True),
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Siswa aktif tidak ditemukan.",
+        )
+
+    student, school_class = row
+    excused_enum = (
+        AttendanceStatus.SAKIT
+        if payload.status == "sakit"
+        else AttendanceStatus.IZIN
+    )
+
+    try:
+        att = attendance_service.record_excused_attendance(
+            db,
+            student=student,
+            excused_status=excused_enum,
+            dicatat_oleh=current_user.id,
+            recorder_name=current_user.nama,
+            catatan=cleaned_note,
+        )
+    except AlreadyPresentError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
     return ManualAttendanceItem(
         attendance_id=att.id,
         student_id=student.id,

@@ -1,6 +1,12 @@
 import { apiRequest } from "@/lib/apiClient";
 
-export type AttendanceStatus = "tepat_waktu" | "terlambat" | "tidak_hadir";
+export type AttendanceStatus =
+  | "tepat_waktu"
+  | "terlambat"
+  | "tidak_hadir"
+  | "sakit"
+  | "izin";
+export type ExcusedAttendanceStatus = "sakit" | "izin";
 export type AttendanceMethod = "wajah" | "nisn" | "manual";
 
 export interface PiketStudentSearchItem {
@@ -76,6 +82,21 @@ export function recordManualAttendance(
     method: "POST",
     body: JSON.stringify({
       student_id: studentId,
+      catatan: catatan.trim(),
+    }),
+  });
+}
+
+export function recordExcusedAttendance(
+  studentId: string,
+  status: ExcusedAttendanceStatus,
+  catatan: string
+): Promise<ManualAttendanceItem> {
+  return apiRequest<ManualAttendanceItem>("/api/v1/piket/excused-attendance", {
+    method: "POST",
+    body: JSON.stringify({
+      student_id: studentId,
+      status,
       catatan: catatan.trim(),
     }),
   });

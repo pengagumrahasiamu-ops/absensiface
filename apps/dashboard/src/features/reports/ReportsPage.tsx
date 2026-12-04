@@ -68,6 +68,20 @@ function renderStatusBadge(
       </Badge>
     );
   }
+  if (status === "sakit") {
+    return (
+      <Badge variant="outline" className="border-violet-200 bg-violet-50 text-violet-800">
+        Sakit
+      </Badge>
+    );
+  }
+  if (status === "izin") {
+    return (
+      <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-800">
+        Izin
+      </Badge>
+    );
+  }
   return <Badge variant="warning">Tidak Hadir</Badge>;
 }
 
@@ -98,6 +112,8 @@ export default function ReportsPage() {
     tepat_waktu_count: 0,
     terlambat_count: 0,
     tidak_hadir_count: 0,
+    sakit_count: 0,
+    izin_count: 0,
     wajah_count: 0,
     nisn_count: 0,
     manual_count: 0,
@@ -271,6 +287,8 @@ export default function ReportsPage() {
                 <option value="tepat_waktu">Tepat Waktu</option>
                 <option value="terlambat">Terlambat</option>
                 <option value="tidak_hadir">Tidak Hadir</option>
+                <option value="sakit">Sakit</option>
+                <option value="izin">Izin</option>
               </select>
             </div>
 
@@ -307,7 +325,7 @@ export default function ReportsPage() {
       )}
 
       {/* Ringkasan Angka */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total Rekam Gerbang</CardDescription>
@@ -335,6 +353,14 @@ export default function ReportsPage() {
             <CardDescription>Tidak Tercatat Masuk</CardDescription>
             <CardTitle className="text-2xl text-amber-700">
               {summary.tidak_hadir_count}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Sakit / Izin (Piket)</CardDescription>
+            <CardTitle className="text-2xl text-sky-700">
+              {summary.sakit_count} / {summary.izin_count}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -441,7 +467,8 @@ export default function ReportsPage() {
               <CardDescription>
                 Diurutkan berdasarkan frekuensi keterlambatan dan ketidakhadiran
                 gerbang pada rentang {startDate} s/d {endDate} untuk bahan
-                pembinaan wali kelas dan guru BK.
+                pembinaan wali kelas dan guru BK (status Sakit &amp; Izin
+                dikecualikan dari sorotan).
               </CardDescription>
             </CardHeader>
             <CardContent>

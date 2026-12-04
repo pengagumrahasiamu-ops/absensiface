@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 export type StatusOverlayVariant =
   | "on_time"
   | "already_recorded"
+  | "already_excused"
   | "late"
   | "spoofing"
   | "nisn_not_found"
@@ -36,6 +37,11 @@ const VARIANT_STYLES: Record<
     bgClass: "bg-emerald-700 text-white",
     badgeClass: "bg-white/20 text-white",
     badgeLabel: "SUDAH TERCATAT HADIR",
+  },
+  already_excused: {
+    bgClass: "bg-amber-600 text-white",
+    badgeClass: "bg-slate-950/45 text-amber-100",
+    badgeLabel: "TERCATAT SAKIT / IZIN",
   },
   late: {
     bgClass: "bg-red-600 text-white",
@@ -201,6 +207,12 @@ export default function StatusOverlay({
         {variant === "spoofing" && (
           <div className="mt-7 rounded-2xl border-2 border-white/60 bg-slate-950/45 px-8 py-5 text-xl font-extrabold sm:text-2xl">
             Jalur Input NISN Diblokir — Silakan Menghadap Guru Piket
+          </div>
+        )}
+
+        {variant === "already_excused" && (
+          <div className="mt-7 rounded-2xl border-2 border-white/75 bg-slate-950/40 px-8 py-5 text-xl font-black sm:text-2xl">
+            Silakan Menuju Guru Piket untuk Koreksi Status
           </div>
         )}
 

@@ -127,6 +127,23 @@ export default function App() {
           return;
         }
 
+        if (response.result === "already_excused") {
+          setShowNisnFallback(false);
+          setIsNisnKeypadOpen(false);
+          playLateWarningTone();
+          const excusedLabel = response.status === "sakit" ? "Sakit" : "Izin";
+          setOverlay({
+            variant: "already_excused",
+            title: `Status Anda Tercatat ${excusedLabel}`,
+            studentName: response.student_name,
+            message:
+              response.message ||
+              `Status Anda tercatat ${excusedLabel} — Silakan menuju Guru Piket untuk koreksi.`,
+            autoResetSeconds: 5,
+          });
+          return;
+        }
+
         if (response.result === "already_recorded") {
           setShowNisnFallback(false);
           setIsNisnKeypadOpen(false);
@@ -199,6 +216,21 @@ export default function App() {
         const response = await postKioskAttendanceNisn(nisn, snapshot);
         setIsNisnKeypadOpen(false);
         setShowNisnFallback(false);
+
+        if (response.result === "already_excused") {
+          playLateWarningTone();
+          const excusedLabel = response.status === "sakit" ? "Sakit" : "Izin";
+          setOverlay({
+            variant: "already_excused",
+            title: `Status Anda Tercatat ${excusedLabel}`,
+            studentName: response.student_name,
+            message:
+              response.message ||
+              `Status Anda tercatat ${excusedLabel} — Silakan menuju Guru Piket untuk koreksi.`,
+            autoResetSeconds: 5,
+          });
+          return;
+        }
 
         if (response.result === "already_recorded") {
           playSuccessTone();

@@ -176,6 +176,22 @@ async def scan_face(
     att = recorded.attendance
     jam_masuk_str = att.jam_masuk.strftime("%H:%M:%S") if att.jam_masuk else None
 
+    if recorded.already_excused:
+        status_label = "Sakit" if att.status == AttendanceStatus.SAKIT else "Izin"
+        return KioskScanFaceResponse(
+            result="already_excused",
+            message=(
+                f"Status Anda hari ini tercatat {status_label}. "
+                "Silakan menuju Guru Piket untuk koreksi kehadiran."
+            ),
+            block_nisn=False,
+            allow_nisn=False,
+            student_name=recorded.student_name,
+            status=att.status,
+            jam_masuk=None,
+            menit_terlambat=None,
+        )
+
     if recorded.already_recorded:
         return KioskScanFaceResponse(
             result="already_recorded",
@@ -233,7 +249,7 @@ async def attendance_nisn(
     cleaned_nisn = nisn.strip()
     if not NISN_PATTERN.match(cleaned_nisn):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Format NISN tidak valid. Masukkan angka NISN yang benar.",
         )
 
@@ -265,6 +281,20 @@ async def attendance_nisn(
     )
     att = recorded.attendance
     jam_masuk_str = att.jam_masuk.strftime("%H:%M:%S") if att.jam_masuk else None
+
+    if recorded.already_excused:
+        status_label = "Sakit" if att.status == AttendanceStatus.SAKIT else "Izin"
+        return KioskNisnAttendanceResponse(
+            result="already_excused",
+            message=(
+                f"Status Anda hari ini tercatat {status_label}. "
+                "Silakan menuju Guru Piket untuk koreksi kehadiran."
+            ),
+            student_name=recorded.student_name,
+            status=att.status,
+            jam_masuk=None,
+            menit_terlambat=None,
+        )
 
     if recorded.already_recorded:
         return KioskNisnAttendanceResponse(

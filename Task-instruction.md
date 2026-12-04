@@ -10,9 +10,9 @@ Dokumen ini adalah **pintu masuk wajib** bagi setiap AI coding agent (Antigravit
 
 | File | Status Akses | Peran |
 | :--- | :--- | :--- |
-| `PRD.md` | **Read-Only** | Spesifikasi lengkap fitur, alur pengguna, arsitektur, skema 9 tabel, dan kepatuhan UU PDP. |
-| `AGENTS.md` | **Read-Only** | Konstitusi teknis: batas monorepo, lingkungan Hybrid, larangan keras (*anti-laziness*), dan standar DoD. |
-| `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-17`. |
+| `PRD.md` | **Read-Only** | Spesifikasi lengkap fitur produksi, alur pengguna, arsitektur, skema 9 tabel, dan kepatuhan UU PDP. |
+| `AGENTS.md` | **Read-Only** | Konstitusi teknis: batas monorepo, lingkungan Hybrid, larangan keras (*anti-laziness*), aturan sandbox Telegram, dan standar DoD. |
+| `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-18`. |
 | `.agents/tasklist.md` | **Read-Write** | Satu-satunya buku absen progres dan catatan estafet (*handoff*) antar-model. |
 
 > **Catatan:** Proyek ini **tidak menggunakan** `design.md`. Seluruh arahan antarmuka (Kiosk kontras tinggi tanpa `shadcn/ui`, Dashboard dengan `shadcn/ui` berbasis fitur) mengacu langsung pada `PRD.md` dan `AGENTS.md`.
@@ -27,7 +27,7 @@ Sebelum menulis atau mengubah satu baris kode pun, kamu **WAJIB** menjalankan ur
    - Nilai `Tiket Berikutnya` yang harus dikerjakan.
    - `Catatan Global` terkait kondisi repositori/lingkungan lokal.
    - Catatan estafet dari tiket terakhir yang selesai (file yang baru dibuat, perubahan `.env`, atau peringatan khusus).
-2. **Baca `AGENTS.md`** untuk mematuhi seluruh garis merah arsitektur (mode Hybrid, urutan MiniFASNet sebelum InsightFace, tanpa WebSocket, pemisahan `.env` vs tabel `settings`, aturan `sakit`/`izin` senyap tanpa WA, dan larangan *mock* permanen).
+2. **Baca `AGENTS.md`** untuk mematuhi seluruh garis merah arsitektur (mode Hybrid, urutan MiniFASNet sebelum InsightFace, tanpa WebSocket, pemisahan `.env` vs tabel `settings`, aturan `sakit`/`izin` senyap tanpa WA, mode sandbox Telegram via `.env`, dan larangan *mock* permanen).
 3. **Baca rincian tiket aktif di `issue.md`** (hanya tiket yang sedang ditunjuk `Tiket Berikutnya`) beserta bagian terkait di `PRD.md`.
 4. **Periksa file eksisting** di repositori sebelum membuat atau memodifikasi kode.
 
@@ -37,7 +37,7 @@ Sebelum menulis atau mengubah satu baris kode pun, kamu **WAJIB** menjalankan ur
 
 - **Satu Tiket per Sesi:** Kerjakan **hanya satu tiket (`ISSUE-XX`)** sesuai urutan dependensi di `issue.md`. Dilarang melompat fase atau mencicil fitur milik tiket lain.
 - **Jangan Edit `issue.md`:** Perlakukan `issue.md` sebagai dokumen soal yang statis. Semua pembaruan status progres cukup dicatat di `.agents/tasklist.md` agar tidak terjadi ketidaksinkronan dua sumber.
-- **Dilarang Mengubah Struktur Tiket:** Jangan menambah, menghapus, menggabung, atau mengganti judul `ISSUE-01` sampai `ISSUE-17` di `.agents/tasklist.md`.
+- **Dilarang Mengubah Struktur Tiket:** Jangan menambah, menghapus, menggabung, atau mengganti judul `ISSUE-01` sampai `ISSUE-18` di `.agents/tasklist.md`.
 - **Mode Pengembangan Hybrid:** Jalankan `db` (`pgvector`) dan `redis` via `docker-compose.dev.yml`, sedangkan FastAPI, Celery, dan Vite dijalankan di terminal lokal.
 
 ---
@@ -68,8 +68,8 @@ Jika ada pengecekan yang gagal atau terhambat oleh lingkungan (misalnya Docker b
 Setiap kali **satu tiket selesai dan seluruh DoD-nya lulus**, kamu **WAJIB** memperbarui `.agents/tasklist.md` **sebelum** melapor ke pengguna:
 
 1. Ubah blok status di bagian paling atas:
-   - Naikkan `Progres` dengan fraksi eksak (contoh: `16/17 tiket` → `17/17 tiket`). Jangan memakai persentase perkiraan.
-   - Geser `Tiket Berikutnya` ke tiket selanjutnya (atau tulis `Selesai` bila `17/17 tiket`).
+   - Naikkan `Progres` dengan fraksi eksak (contoh: `17/18 tiket` → `18/18 tiket`). Jangan memakai persentase perkiraan.
+   - Geser `Tiket Berikutnya` ke tiket selanjutnya (atau tulis `Selesai` bila `18/18 tiket`).
    - Isi `Model / Sesi Terakhir` dengan nama model/agen dan tanggal pengerjaan.
 2. Ubah kotak `[ ]` menjadi `[x]` **hanya** pada tiket yang baru selesai.
 3. Isi **4 baris catatan estafet** tepat di bawah tiket tersebut:
@@ -81,9 +81,9 @@ Setiap kali **satu tiket selesai dan seluruh DoD-nya lulus**, kamu **WAJIB** mem
 ### Contoh Format Pengisian yang Benar
 
 ```markdown
-- [x] **ISSUE-17:** Pencatatan Cepat Sakit/Izin oleh Guru Piket (Senyap Tanpa WA)
-  - **File dibuat/diubah:** `backend/alembic/versions/xxxx_add_sakit_izin_enum.py`, `backend/app/models/attendance.py`, `backend/app/api/v1/piket.py`, `backend/app/services/attendance_service.py`, `backend/app/api/v1/reports.py`, `apps/kiosk/src/components/StatusOverlay.tsx`, `apps/dashboard/src/features/piket/*`, `apps/dashboard/src/features/reports/*`
-  - **Verifikasi DoD:** `alembic upgrade head` (LULUS), `python -c "from app.main import app"` (LULUS), `tsc --noEmit && npm run build` di kiosk & dashboard (LULUS)
-  - **Migrasi / `.env`:** Migrasi `xxxx_add_sakit_izin_enum` menambah `'sakit'` dan `'izin'` ke ENUM `attendance.status`. Tidak ada perubahan `.env`.
-  - **Catatan estafet:** Endpoint `POST /api/v1/piket/excused-attendance` aktif (senyap tanpa WA), `manual-attendance` bisa menimpa `sakit`/`izin`, kiosk menampilkan layar koreksi untuk `already_excused`, dan `/reports/highlights` mengecualikan `sakit`/`izin`.
+- [x] **ISSUE-18:** Mode Sandbox Notifikasi Telegram (Provider Switch via `.env`)
+  - **File dibuat/diubah:** `backend/app/core/config.py`, `backend/app/services/telegram_service.py`, `backend/app/workers/tasks.py`, `.env.example`
+  - **Verifikasi DoD:** `python -c "from app.main import app"` (LULUS), `python -c "from app.workers.celery_app import celery_app"` (LULUS), uji kirim `terlambat` & `tidak_hadir` via Telegram (LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi DB. Menambah `NOTIFICATION_PROVIDER`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SANDBOX_CHAT_ID` di `.env.example`.
+  - **Catatan estafet:** `whatsapp_service.py` utuh (default `whatsapp`); ubah `NOTIFICATION_PROVIDER=telegram` di `.env` lokal untuk tes ke satu `chat_id` terpusat.
 ```

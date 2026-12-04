@@ -1,6 +1,6 @@
 # Tasklist & Log Estafet — Absensi Kiosk SMAN 3 Bontang
 
-> **ATURAN KETAT:** Daftar 16 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
+> **ATURAN KETAT:** Daftar 17 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
 > Agen AI **dilarang** menambah, menghapus, menggabung, atau mengubah nomor/judul tiket.
 > Baca `task-instruction.md` dan `AGENTS.md` sebelum memulai.
 
@@ -8,9 +8,9 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `16/16 tiket`
-- **Tiket Berikutnya:** `SELESAI (Seluruh 16 tiket lulus DoD)`
-- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-02`
+- **Progres:** `17/17 tiket`
+- **Tiket Berikutnya:** `Selesai`
+- **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-04`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
 - **Catatan Global / Blocker:** `Tidak ada. Gunakan virtualenv Python 3.12.10 di backend/.venv (bukan Python 3.15 sistem). Port 5432 dipakai layanan PostgreSQL bawaan Windows, sehingga .env lokal memetakan PostgreSQL Docker (pgvector) ke port 5433 (POSTGRES_PORT=5433).`
 
@@ -134,7 +134,13 @@
 
 ## Fase 5 — Ekstensi Operasional Piket (Brownfield)
 
-- [ ] **ISSUE-17:** Pencatatan Cepat Sakit/Izin oleh Guru Piket (Senyap Tanpa WA) *(Dep: ISSUE-08, ISSUE-12, ISSUE-13)*
+- [x] **ISSUE-17:** Pencatatan Cepat Sakit/Izin oleh Guru Piket (Senyap Tanpa WA) *(Dep: ISSUE-08, ISSUE-12, ISSUE-13)*
+  - **File dibuat/diubah:** `backend/alembic/versions/0002_add_sakit_izin_attendance_status.py`, `backend/app/models/enums.py`, `backend/app/services/attendance_service.py`, `backend/app/schemas/{__init__.py,piket.py,kiosk.py,reports.py}`, `backend/app/api/v1/{piket.py,kiosk.py,reports.py}`, `apps/kiosk/src/lib/kioskApi.ts`, `apps/kiosk/src/components/StatusOverlay.tsx`, `apps/kiosk/src/App.tsx`, `apps/dashboard/src/components/ui/alert.tsx`, `apps/dashboard/src/features/piket/{api.ts,PiketPage.tsx}`, `apps/dashboard/src/features/reports/{api.ts,ReportsPage.tsx}`
+  - **Verifikasi DoD:** `alembic upgrade head` (`0001 -> 0002`) & `alembic check` (0 drift — LULUS), `python -c "from app.main import app; from app.workers.celery_app import celery_app"` (route `/api/v1/piket/excused-attendance` terdaftar — LULUS), uji `TestClient` end-to-end 8 skenario (422 tolak `dispensasi`, upsert baru `sakit` senyap tanpa WA, upsert `tidak_hadir` → `izin` dengan jejak audit, 409 tolak timpa siswa sudah hadir, Kiosk `scan-face` & `attendance-nisn` kembalikan `already_excused` tanpa ubah DB, Celery Beat 08:00 WITA lewati `sakit`/`izin` tanpa WA, `/reports/daily` & `/export` dukung `sakit`/`izin` sedangkan `/reports/highlights` mengecualikannya, & `manual-attendance` menimpa `sakit` → hadir manual dengan jejak audit — LULUS), `npx tsc --noEmit && npm run build` di `apps/kiosk` (0 error — LULUS) dan `apps/dashboard` (0 error — LULUS)
+  - **Migrasi / `.env`:** Migrasi Alembic eksplisit `0002_add_sakit_izin_attendance_status` (`ALTER TYPE attendance_status ADD VALUE IF NOT EXISTS 'sakit' / 'izin'`). Tidak ada perubahan `.env`.
+  - **Catatan estafet:** Seluruh **17/17 tiket** (Fase 0 s/d Fase 5) telah selesai dan lulus DoD! Endpoint `POST /api/v1/piket/excused-attendance` aktif (senyap tanpa WA, tanpa `dispensasi`/unggah surat dokter), `POST /api/v1/piket/manual-attendance` dapat mengoreksi `sakit`/`izin`/`tidak_hadir`, Kiosk menampilkan layar peringatan `already_excused` dengan auto-reset, Celery Beat otomatis melewati `sakit`/`izin`, dan `/reports/highlights` mengecualikan `sakit`/`izin`.
+
+  - [ ] **ISSUE-18:** Mode Sandbox Notifikasi Telegram (Provider Switch via `.env`) *(Dep: ISSUE-11, ISSUE-12, ISSUE-17)*
   - **File dibuat/diubah:** `-`
   - **Verifikasi DoD:** `-`
   - **Migrasi / `.env`:** `-`

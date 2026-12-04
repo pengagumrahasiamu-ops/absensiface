@@ -43,6 +43,8 @@ STATUS_LABELS: dict[AttendanceStatus, str] = {
     AttendanceStatus.TEPAT_WAKTU: "Tepat Waktu",
     AttendanceStatus.TERLAMBAT: "Terlambat",
     AttendanceStatus.TIDAK_HADIR: "Tidak Hadir",
+    AttendanceStatus.SAKIT: "Sakit",
+    AttendanceStatus.IZIN: "Izin",
 }
 
 METHOD_LABELS: dict[AttendanceMethod, str] = {
@@ -142,6 +144,8 @@ def _compute_summary(items: list[DailyReportItem]) -> DailyReportSummary:
         tidak_hadir_count=sum(
             1 for i in items if i.status == AttendanceStatus.TIDAK_HADIR
         ),
+        sakit_count=sum(1 for i in items if i.status == AttendanceStatus.SAKIT),
+        izin_count=sum(1 for i in items if i.status == AttendanceStatus.IZIN),
         wajah_count=sum(1 for i in items if i.metode == AttendanceMethod.WAJAH),
         nisn_count=sum(1 for i in items if i.metode == AttendanceMethod.NISN),
         manual_count=sum(1 for i in items if i.metode == AttendanceMethod.MANUAL),
@@ -237,6 +241,8 @@ def get_report_highlights(
         .where(
             Attendance.tanggal >= resolved_start,
             Attendance.tanggal <= resolved_end,
+            # Pengecualian kritis ISSUE-17: sorotan siswa bermasalah mengeluarkan sakit & izin
+            Attendance.status.notin_((AttendanceStatus.SAKIT, AttendanceStatus.IZIN)),
         )
         .group_by(Student.id, Student.nisn, Student.nama, SchoolClass.id, SchoolClass.nama_kelas)
         .having((late_count_expr + absent_count_expr) > 0)
@@ -292,7 +298,8 @@ def _export_csv(
     writer.writerow(
         [
             f"Ringkasan: Total={summary.total} | Tepat Waktu={summary.tepat_waktu_count} | "
-            f"Terlambat={summary.terlambat_count} | Tidak Hadir={summary.tidak_hadir_count}"
+            f"Terlambat={summary.terlambat_count} | Tidak Hadir={summary.tidak_hadir_count} | "
+            f"Sakit={summary.sakit_count} | Izin={summary.izin_count}"
         ]
     )
     writer.writerow([])
@@ -350,7 +357,8 @@ def _export_xlsx(
 
     ws["A3"] = (
         f"Total: {summary.total} | Tepat Waktu: {summary.tepat_waktu_count} | "
-        f"Terlambat: {summary.terlambat_count} | Tidak Hadir: {summary.tidak_hadir_count}"
+        f"Terlambat: {summary.terlambat_count} | Tidak Hadir: {summary.tidak_hadir_count} | "
+        f"Sakit: {summary.sakit_count} | Izin: {summary.izin_count}"
     )
     ws.merge_cells("A3:J3")
 
@@ -480,7 +488,8 @@ def _export_pdf(
         6,
         _ascii_safe(
             f"Ringkasan: Total {summary.total} | Tepat Waktu {summary.tepat_waktu_count} | "
-            f"Terlambat {summary.terlambat_count} | Tidak Hadir {summary.tidak_hadir_count}"
+            f"Terlambat {summary.terlambat_count} | Tidak Hadir {summary.tidak_hadir_count} | "
+            f"Sakit {summary.sakit_count} | Izin {summary.izin_count}"
         ),
         new_x="LMARGIN",
         new_y="NEXT",

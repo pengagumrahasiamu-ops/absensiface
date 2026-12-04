@@ -39,6 +39,7 @@ from app.schemas.patroli_nisn import (
     PatroliNisnRejectResponse,
 )
 from app.schemas.piket import (
+    ExcusedAttendanceRequest,
     ManualAttendanceItem,
     ManualAttendanceRequest,
     ManualHistoryResponse,
@@ -76,6 +77,7 @@ __all__ = [
     "DailyReportItem",
     "DailyReportResponse",
     "DailyReportSummary",
+    "ExcusedAttendanceRequest",
     "FaceSampleItem",
     "GuardianCreateRequest",
     "GuardianItem",

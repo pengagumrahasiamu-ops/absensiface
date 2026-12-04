@@ -8,8 +8,8 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi seluruh AI coding agent (Anti
 
 - **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin (termasuk pencatatan cepat `sakit`/`izin` oleh Guru Piket), serta notifikasi WhatsApp Cloud API resmi (Meta).
 - **Dokumen Acuan:**
-  1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database.
-  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk **17 tiket** eksekusi berurutan (`ISSUE-01` s.d. `ISSUE-17`).
+  1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database produksi.
+  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk **18 tiket** eksekusi berurutan (`ISSUE-01` s.d. `ISSUE-18`).
   3. `Task-instruction.md` (*Read-Only*) — pintu masuk universal, protokol *bootstrapping*, dan format estafet antar-model.
   4. `.agents/tasklist.md` (*Read-Write*) — satu-satunya buku log progres dan catatan estafet (*handoff*) antar-sesi/model.
 - **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
@@ -37,16 +37,16 @@ absensi-kiosk-sekolah/
 │       ├── models/             # 9 model SQLAlchemy
 │       ├── schemas/            # skema Pydantic v2
 │       ├── api/v1/             # router REST API
-│       ├── services/           # MiniFASNet, InsightFace, attendance, storage, whatsapp
-│       └── workers/            # Celery app, tasks WA, Celery Beat (tidak hadir & auto-purge)
+│       ├── services/           # MiniFASNet, InsightFace, attendance, storage, whatsapp, telegram
+│       └── workers/            # Celery app, tasks WA/Telegram, Celery Beat (tidak hadir & auto-purge)
 ├── nginx/                      # reverse proxy (/kiosk, /dashboard, /api) + SSL lokal
 ├── storage/                    # bind mount lokal, HANYA diakses backend
 │   ├── attendance_photos/
 │   ├── face_references/
 │   └── spoofing_evidence/
 ├── AGENTS.md                   # konstitusi & aturan keras (Read-Only)
-├── PRD.md                      # spesifikasi produk (Read-Only)
-├── issue.md                    # rincian 17 tiket (Read-Only)
+├── PRD.md                      # spesifikasi produk produksi (Read-Only)
+├── issue.md                    # rincian 18 tiket (Read-Only)
 ├── task-instruction.md         # panduan estafet antar-model (Read-Only)
 ├── .env.example
 ├── docker-compose.yml          # konfigurasi produksi (6 layanan)
@@ -111,13 +111,15 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
   - `SECRET_KEY` JWT.
   - `KIOSK_API_KEYS` (JSON mapping per perangkat, mis. `{"kiosk-1": "key1", "kiosk-2": "key2"}`).
   - Token akses rahasia **WhatsApp Cloud API (Meta)** (`WHATSAPP_ACCESS_TOKEN`).
+  - Saklar & rahasia **Mode Sandbox Telegram** (khusus uji coba lokal): `NOTIFICATION_PROVIDER` (default `whatsapp`, opsional `telegram`), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SANDBOX_CHAT_ID`.
 - **Hanya di Tabel `settings` (10 kunci wajib dikelola Admin di UI):**
   - `jam_batas_terlambat`, `grace_period_menit`, `jam_buka_gerbang`, `jam_tutup_gerbang`, `hari_aktif_sekolah`, `mode_libur`, `spoofing_threshold`, `batas_kirim_tidak_hadir`, `whatsapp_phone_number_id`, `whatsapp_template_ids`.
 
-### E. WhatsApp Cloud API & Kepatuhan UU PDP No. 27/2022
-- **WhatsApp Resmi Only:** Dilarang menulis integrasi Fonnte atau Wablas. Gunakan endpoint resmi Graph API Meta (template pesan kategori Utility).
-- **Senyap untuk `sakit`/`izin`:** Pencatatan `sakit` atau `izin` oleh Guru Piket **TIDAK** memicu notifikasi WhatsApp dan otomatis dilewati oleh penyapuan `tidak_hadir` Celery Beat pukul 08.00 WITA.
-- **Rem Hari Libur:** Penjadwal Celery Beat wajib mengecek `hari_aktif_sekolah` dan `mode_libur == false` sebelum menandai `tidak_hadir` dan mengantrekan pesan WA.
+### E. WhatsApp Cloud API, Mode Sandbox Telegram, & Kepatuhan UU PDP No. 27/2022
+- **WhatsApp Resmi Only (Produksi):** Dilarang menulis integrasi Fonnte atau Wablas. Kanal produksi tetap menggunakan endpoint resmi Graph API Meta (template pesan kategori Utility).
+- **Mode Sandbox Telegram (Pengujian Lokal — `ISSUE-18`):** Diizinkan semata-mata sebagai *provider switch* uji coba melalui `NOTIFICATION_PROVIDER=telegram` di `.env` dengan 1 `TELEGRAM_SANDBOX_CHAT_ID` terpusat, **tanpa** mengubah skema database, **tanpa** menghapus `whatsapp_service.py`, dan tetap mematuhi seluruh aturan rem hari libur serta status senyap `sakit`/`izin`.
+- **Senyap untuk `sakit`/`izin`:** Pencatatan `sakit` atau `izin` oleh Guru Piket **TIDAK** memicu notifikasi (baik WhatsApp maupun Telegram) dan otomatis dilewati oleh penyapuan `tidak_hadir` Celery Beat pukul 08.00 WITA.
+- **Rem Hari Libur:** Penjadwal Celery Beat wajib mengecek `hari_aktif_sekolah` dan `mode_libur == false` sebelum menandai `tidak_hadir` dan mengantrekan pesan.
 - **Redaksi Lunak:** Pesan tidak hadir wajib berbunyi lunak (mengakomodasi siswa yang sudah izin/sakit ke sekolah).
 - **Penghapusan Biometrik Permanen:** Ketika `students.status_aktif` diubah menjadi `false` (lulus/keluar), sistem **WAJIB menghapus permanen** seluruh baris `face_data` milik siswa tersebut beserta berkas fisiknya di `storage/face_references/`.
 - **Auto-Purge Berkala:** Sediakan task terjadwal (dan pemicu aman untuk admin) guna menghapus berkas fisik di `storage/attendance_photos/` dan `storage/spoofing_evidence/` setiap akhir semester serta mengosongkan (`NULL`) kolom `foto_bukti_url` terkait tanpa menghapus metadata rekam kehadiran/log.
@@ -130,7 +132,7 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 1. **Dilarang Memalsukan AI:** Jangan mengganti inferensi MiniFASNet atau InsightFace dengan fungsi *dummy* / `return True` permanen. Gunakan ONNX Runtime sungguhan; jika berkas model `.onnx` belum tersedia di repo, sediakan skrip utilitas pengunduh/verifikasi model beserta instruksi jelasnya di `README.md`.
 2. **Dilarang Bypass Migrasi:** Setiap perubahan model SQLAlchemy **wajib** disertai file migrasi Alembic baru (termasuk penambahan nilai ENUM PostgreSQL secara eksplisit). Jangan mengandalkan `Base.metadata.create_all()` di kode produksi.
 3. **Dilarang Meninggalkan Stub:** Jangan menulis `TODO`, `pass`, atau placeholder kosong pada endpoint/komponen yang menjadi bagian dari tiket aktif.
-4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 17 tiket di `.agents/tasklist.md`.
+4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 18 tiket di `.agents/tasklist.md`.
 
 ---
 
@@ -141,7 +143,7 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 2. **Implementasi Terfokus:** Tulis kode yang bersih, terketik kuat (*strict TypeScript* di frontend, *type hints + Pydantic v2* di backend).
 3. **Verifikasi Wajib (DoD):** Tiket **BELUM dianggap selesai** sebelum seluruh pengecekan yang relevan di bawah ini lulus dengan **0 error**:
    - **Perubahan Database / Backend:**
-     - Migrasi Alembic berjalan mulus terhadap PostgreSQL Docker lokal: `alembic upgrade head`.
+     - Migrasi Alembic berjalan mulus terhadap PostgreSQL Docker lokal: `alembic upgrade head` (bila ada perubahan skema).
      - Aplikasi backend dapat dimuat tanpa error sintaks/impor: `python -c "from app.main import app"`.
      - Khusus Fase 3, 4, & 5 (Celery): `python -c "from app.workers.celery_app import celery_app"`.
    - **Perubahan `apps/kiosk`:**
@@ -152,4 +154,4 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
      - `npm run build` lulus (0 error).
    - **Konfigurasi Produksi (`ISSUE-16`):**
      - `docker compose config` lulus validasi sintaks (0 error).
-4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/17 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.
+4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/18 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.

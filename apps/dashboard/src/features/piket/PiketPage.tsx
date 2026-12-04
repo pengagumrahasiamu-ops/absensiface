@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
+  FileHeart,
   RefreshCw,
   Search,
   UserCheck,
@@ -40,10 +41,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/apiClient";
 import {
   getManualHistory,
+  recordExcusedAttendance,
   recordManualAttendance,
   searchPiketStudents,
   type AttendanceMethod,
   type AttendanceStatus,
+  type ExcusedAttendanceStatus,
   type ManualAttendanceItem,
   type PiketStudentSearchItem,
 } from "./api";
@@ -52,7 +55,14 @@ const REASON_PRESETS: ReadonlyArray<string> = [
   "Kamera kiosk sedang bermasalah",
   "Siswa lupa NISN dan wajah belum dikenali",
   "Verifikasi langsung oleh Guru Piket di gerbang",
-  "Siswa belum memiliki data wajah terdaftar",
+  "Koreksi kehadiran: siswa hadir langsung di gerbang",
+];
+
+const EXCUSED_REASON_PRESETS: ReadonlyArray<string> = [
+  "Kabar wali murid via telepon — demam / sakit",
+  "Kabar wali kelas — siswa sakit di rumah",
+  "Izin keperluan keluarga (dikonfirmasi wali murid)",
+  "Surat izin diterima Tata Usaha sekolah",
 ];
 
 function getTodayWitaIso(): string {
@@ -82,6 +92,26 @@ function renderStatusBadge(status: AttendanceStatus | null, menitTerlambat: numb
   if (status === "tidak_hadir") {
     return <Badge variant="warning">Tidak Hadir</Badge>;
   }
+  if (status === "sakit") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-violet-200 bg-violet-50 text-violet-800"
+      >
+        Sakit
+      </Badge>
+    );
+  }
+  if (status === "izin") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-sky-200 bg-sky-50 text-sky-800"
+      >
+        Izin
+      </Badge>
+    );
+  }
   return <Badge variant="outline">Belum Hadir</Badge>;
 }
 
@@ -110,6 +140,17 @@ export default function PiketPage() {
   const [manualReason, setManualReason] = useState<string>("");
   const [submittingManual, setSubmittingManual] = useState<boolean>(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+
+  const [excusedStudent, setExcusedStudent] =
+    useState<PiketStudentSearchItem | null>(null);
+  const [excusedStatus, setExcusedStatus] =
+    useState<ExcusedAttendanceStatus>("sakit");
+  const [excusedReason, setExcusedReason] = useState<string>("");
+  const [submittingExcused, setSubmittingExcused] = useState<boolean>(false);
+  const [excusedDialogError, setExcusedDialogError] = useState<string | null>(
+    null
+  );
+
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
 
   const loadStudents = useCallback(async (query: string) => {
@@ -164,6 +205,49 @@ export default function PiketPage() {
     setDialogError(null);
   };
 
+  const openExcusedDialog = (student: PiketStudentSearchItem) => {
+    setExcusedStudent(student);
+    setExcusedStatus(student.status === "izin" ? "izin" : "sakit");
+    setExcusedReason("");
+    setExcusedDialogError(null);
+  };
+
+  const handleConfirmExcused = async () => {
+    if (!excusedStudent) {
+      return;
+    }
+    const cleaned = excusedReason.trim();
+    if (cleaned.length < 3) {
+      setExcusedDialogError("Tuliskan catatan alasan sakit/izin minimal 3 karakter.");
+      return;
+    }
+
+    setSubmittingExcused(true);
+    setExcusedDialogError(null);
+    try {
+      const saved = await recordExcusedAttendance(
+        excusedStudent.student_id,
+        excusedStatus,
+        cleaned
+      );
+      setExcusedStudent(null);
+      setExcusedReason("");
+      const statusLabel = saved.status === "sakit" ? "Sakit" : "Izin";
+      setFeedbackSuccess(
+        `Status ${statusLabel} untuk ${saved.student_name} (${saved.nama_kelas}) berhasil dicatat (senyap tanpa notifikasi WhatsApp).`
+      );
+      await Promise.all([loadStudents(searchQuery), loadHistory(historyDate)]);
+    } catch (error) {
+      setExcusedDialogError(
+        error instanceof ApiError
+          ? error.message
+          : "Gagal menyimpan status sakit/izin."
+      );
+    } finally {
+      setSubmittingExcused(false);
+    }
+  };
+
   const handleConfirmManual = async () => {
     if (!selectedStudent) {
       return;
@@ -203,7 +287,10 @@ export default function PiketPage() {
   const presentCount = students.filter(
     (s) => s.status === "tepat_waktu" || s.status === "terlambat"
   ).length;
-  const notYetCount = students.length - presentCount;
+  const excusedCount = students.filter(
+    (s) => s.status === "sakit" || s.status === "izin"
+  ).length;
+  const notYetCount = students.length - presentCount - excusedCount;
 
   return (
     <div className="space-y-6">
@@ -259,7 +346,7 @@ export default function PiketPage() {
         </TabsList>
 
         <TabsContent value="search" className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription>Hasil Pencarian Siswa Aktif</CardDescription>
@@ -276,7 +363,15 @@ export default function PiketPage() {
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>Belum Tercatat Hadir</CardDescription>
+                <CardDescription>Sakit / Izin (Senyap)</CardDescription>
+                <CardTitle className="text-2xl text-sky-700">
+                  {excusedCount}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Belum Hadir / Alpha</CardDescription>
                 <CardTitle className="text-2xl text-amber-700">
                   {notYetCount}
                 </CardTitle>
@@ -347,6 +442,8 @@ export default function PiketPage() {
                       const alreadyPresent =
                         student.status === "tepat_waktu" ||
                         student.status === "terlambat";
+                      const isExcused =
+                        student.status === "sakit" || student.status === "izin";
                       return (
                         <TableRow key={student.student_id}>
                           <TableCell className="font-medium">
@@ -374,13 +471,23 @@ export default function PiketPage() {
                                 Sudah Hadir
                               </span>
                             ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => openManualDialog(student)}
-                              >
-                                <UserCheck className="h-4 w-4" />
-                                Tandai Hadir
-                              </Button>
+                              <div className="flex flex-wrap justify-end gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => openExcusedDialog(student)}
+                                >
+                                  <FileHeart className="h-4 w-4" />
+                                  {isExcused ? "Ubah Sakit/Izin" : "Tandai Sakit / Izin"}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() => openManualDialog(student)}
+                                >
+                                  <UserCheck className="h-4 w-4" />
+                                  {isExcused ? "Koreksi Hadir" : "Tandai Hadir"}
+                                </Button>
+                              </div>
                             )}
                           </TableCell>
                         </TableRow>
@@ -513,6 +620,26 @@ export default function PiketPage() {
                 </p>
               </div>
 
+              {(selectedStudent.status === "sakit" ||
+                selectedStudent.status === "izin" ||
+                selectedStudent.status === "tidak_hadir") && (
+                <Alert variant="warning">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    Status sebelumnya{" "}
+                    <strong>
+                      {selectedStudent.status === "sakit"
+                        ? "Sakit"
+                        : selectedStudent.status === "izin"
+                          ? "Izin"
+                          : "Tidak Hadir"}
+                    </strong>{" "}
+                    akan dikoreksi menjadi hadir manual dengan jejak audit
+                    otomatis di catatan.
+                  </span>
+                </Alert>
+              )}
+
               {dialogError && (
                 <Alert variant="destructive">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -557,6 +684,125 @@ export default function PiketPage() {
             <Button disabled={submittingManual} onClick={handleConfirmManual}>
               <UserCheck className="h-4 w-4" />
               {submittingManual ? "Menyimpan..." : "Simpan Kehadiran"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Pencatatan Cepat Sakit / Izin (Senyap Tanpa WA) */}
+      <Dialog
+        open={excusedStudent !== null}
+        onOpenChange={(open) => {
+          if (!open && !submittingExcused) {
+            setExcusedStudent(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Tandai Sakit / Izin</DialogTitle>
+            <DialogDescription>
+              Pencatatan cepat oleh Guru Piket secara senyap (tidak mengirim
+              notifikasi WhatsApp dan otomatis dilewati penyapuan 08:00 WITA).
+            </DialogDescription>
+          </DialogHeader>
+
+          {excusedStudent && (
+            <div className="space-y-4">
+              <div className="rounded-lg border bg-muted/50 p-3 text-sm">
+                <p className="font-semibold">{excusedStudent.nama}</p>
+                <p className="text-xs text-muted-foreground">
+                  NISN {excusedStudent.nisn} • Kelas {excusedStudent.nama_kelas}
+                </p>
+              </div>
+
+              {excusedStudent.status === "tidak_hadir" && (
+                <Alert variant="warning">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    Siswa saat ini berstatus <strong>Tidak Hadir</strong>.
+                    Menyimpan status baru akan menimpanya dengan jejak audit
+                    koreksi.
+                  </span>
+                </Alert>
+              )}
+
+              {excusedDialogError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{excusedDialogError}</span>
+                </Alert>
+              )}
+
+              <div className="space-y-2">
+                <Label>Pilih Status</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    disabled={submittingExcused}
+                    onClick={() => setExcusedStatus("sakit")}
+                    className={`rounded-lg border px-4 py-3 text-sm font-semibold transition cursor-pointer ${
+                      excusedStatus === "sakit"
+                        ? "border-violet-600 bg-violet-50 text-violet-900 ring-2 ring-violet-500/30"
+                        : "border-input bg-background text-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    Sakit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submittingExcused}
+                    onClick={() => setExcusedStatus("izin")}
+                    className={`rounded-lg border px-4 py-3 text-sm font-semibold transition cursor-pointer ${
+                      excusedStatus === "izin"
+                        ? "border-sky-600 bg-sky-50 text-sky-900 ring-2 ring-sky-500/30"
+                        : "border-input bg-background text-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    Izin
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="excused-reason">Catatan Alasan (Wajib)</Label>
+                <Textarea
+                  id="excused-reason"
+                  placeholder="Contoh: Kabar orang tua via telepon — demam..."
+                  value={excusedReason}
+                  onChange={(e) => setExcusedReason(e.target.value)}
+                  disabled={submittingExcused}
+                />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {EXCUSED_REASON_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={submittingExcused}
+                      onClick={() => setExcusedReason(preset)}
+                      className="rounded-full border bg-secondary px-2.5 py-1 text-xs text-secondary-foreground transition hover:bg-secondary/80 cursor-pointer"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={submittingExcused}
+              onClick={() => setExcusedStudent(null)}
+            >
+              Batal
+            </Button>
+            <Button disabled={submittingExcused} onClick={handleConfirmExcused}>
+              <FileHeart className="h-4 w-4" />
+              {submittingExcused
+                ? "Menyimpan..."
+                : `Simpan Status ${excusedStatus === "sakit" ? "Sakit" : "Izin"}`}
             </Button>
           </DialogFooter>
         </DialogContent>

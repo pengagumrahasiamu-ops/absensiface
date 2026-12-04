@@ -1,9 +1,9 @@
 # issue.md — Peta Tiket Eksekusi Proyek Absensi Kiosk SMAN 3 Bontang
 
-Dokumen ini memecah `PRD.md` menjadi **17 tiket atomik berurutan** (`ISSUE-01` s.d. `ISSUE-17`) di bawah aturan `AGENTS.md`.
+Dokumen ini memecah `PRD.md` (beserta ekstensi operasional & uji coba) menjadi **18 tiket atomik berurutan** (`ISSUE-01` s.d. `ISSUE-18`) di bawah aturan `AGENTS.md`.
 
 > **STATUS DOKUMEN: READ-ONLY.**
-> Agen AI dilarang mengedit berkas ini. Seluruh pencentangan status `[x]`, pembaruan progres `X/17 tiket`, dan catatan estafet wajib ditulis di `.agents/tasklist.md` sesuai panduan pada `task-instruction.md`.
+> Agen AI dilarang mengedit berkas ini. Seluruh pencentangan status `[x]`, pembaruan progres `X/18 tiket`, dan catatan estafet wajib ditulis di `.agents/tasklist.md` sesuai panduan pada `task-instruction.md`.
 
 **Aturan Eksekusi untuk Seluruh Agen AI:**
 
@@ -487,7 +487,7 @@ Dokumen ini memecah `PRD.md` menjadi **17 tiket atomik berurutan** (`ISSUE-01` s
 
   * `alembic upgrade head` dan `python -c "from app.main import app"` lulus di `backend/`.
 
-## Fase 5 — Ekstensi Operasional Piket (Brownfield)
+## Fase 5 — Ekstensi Operasional Piket & Uji Coba (Brownfield)
 
 ### ISSUE-17: Pencatatan Cepat Sakit/Izin oleh Guru Piket (Senyap Tanpa WA)
 
@@ -542,3 +542,55 @@ Dokumen ini memecah `PRD.md` menjadi **17 tiket atomik berurutan** (`ISSUE-01` s
   * `python -c "from app.main import app"` dan `python -c "from app.workers.celery_app import celery_app"` lulus di `backend/`.
 
   * `npx tsc --noEmit && npm run build` lulus di `apps/kiosk` dan `apps/dashboard`.
+
+### ISSUE-18: Mode Sandbox Notifikasi Telegram (Provider Switch via `.env`)
+
+* **Dependensi:** `ISSUE-11`, `ISSUE-12`, `ISSUE-17`
+
+* **Ruang Lingkup:**
+
+  1. **Konfigurasi `.env` (`backend/app/core/config.py` & `.env.example`):**
+
+     * Tambahkan 3 variabel konfigurasi (hanya di `.env`, **dilarang** masuk ke tabel `settings` atau UI):
+
+       * `NOTIFICATION_PROVIDER` dengan nilai default `'whatsapp'` (menerima `'whatsapp'` | `'telegram'`).
+
+       * `TELEGRAM_BOT_TOKEN` (opsional, wajib terisi saat `NOTIFICATION_PROVIDER=telegram`).
+
+       * `TELEGRAM_SANDBOX_CHAT_ID` (opsional, satu `chat_id` akun pribadi atau grup uji coba terpusat).
+
+  2. **Layanan Telegram Terpisah (`backend/app/services/telegram_service.py`):**
+
+     * Pertahankan `backend/app/services/whatsapp_service.py` **100% utuh** tanpa menghapus integrasi Meta Cloud API.
+
+     * Buat modul `telegram_service.py` yang mengirim pesan melalui endpoint resmi Telegram Bot API (`https://api.telegram.org/bot{token}/sendMessage`).
+
+     * Format pesan teks simulasi wajib menyertakan label `[SANDBOX]`, tipe notifikasi (`terlambat` / `tidak_hadir`), nama siswa, nomor WhatsApp wali asli (`notifications.no_tujuan`), serta isi pesan aslinya (termasuk redaksi lunak untuk `tidak_hadir`).
+
+  3. **Saklar Penyedia (*Dispatcher*) di Celery Worker:**
+
+     * Di dalam Celery task `send_whatsapp_notification(notification_id)` (**jangan** mengubah nama task atau *signature* fungsinya agar seluruh pemanggil lama tidak perlu dirombak):
+
+       * Baca `NOTIFICATION_PROVIDER` dari konfigurasi.
+
+       * Jika `'telegram'`: arahkan pengiriman ke `telegram_service` menuju `TELEGRAM_SANDBOX_CHAT_ID`.
+
+       * Jika `'whatsapp'`: tetap jalankan `whatsapp_service` seperti semula.
+
+     * **Kegagalan Jujur:** Jika `NOTIFICATION_PROVIDER=telegram` tetapi token/`chat_id` kosong, atau Telegram mengembalikan galat HTTP (mis. 400/403 karena akun belum menekan `/start`), worker **dilarang** berpura-pura sukses — wajib menjalankan *auto-retry* (*exponential backoff*), mengubah `notifications.status` menjadi `'gagal'`, dan menyimpan alasan error mentah ke `notifications.error_message` agar tombol **Kirim Ulang** di dashboard dapat diuji.
+
+  4. **Nol Perubahan Database & Frontend:**
+
+     * **Dilarang** membuat migrasi Alembic baru atau mengubah skema tabel `guardians` dan `notifications`.
+
+     * **Dilarang** mengubah kode `apps/kiosk` maupun `apps/dashboard`.
+
+     * Rem `hari_aktif_sekolah`, `mode_libur`, dan perilaku senyap untuk status `sakit`/`izin` tetap berlaku penuh.
+
+* **Verifikasi (DoD):**
+
+  * `python -c "from app.main import app"` dan `python -c "from app.workers.celery_app import celery_app"` lulus di `backend/`.
+
+  * `.env.example` memuat `NOTIFICATION_PROVIDER=whatsapp`, `TELEGRAM_BOT_TOKEN=`, dan `TELEGRAM_SANDBOX_CHAT_ID=`.
+
+  * Uji kirim nyata dengan `NOTIFICATION_PROVIDER=telegram` pada minimal 1 skenario `terlambat` dan 1 skenario `tidak_hadir` (atau aksi **Kirim Ulang**) mendarat di Telegram tujuan dengan `notifications.status = 'terkirim'`.

@@ -7,12 +7,13 @@ from app.models import AttendanceStatus
 KioskScanResultType = Literal[
     "matched",
     "already_recorded",
+    "already_excused",
     "unrecognized",
     "spoofing_detected",
     "no_face_detected",
 ]
 
-KioskNisnResultType = Literal["recorded", "already_recorded"]
+KioskNisnResultType = Literal["recorded", "already_recorded", "already_excused"]
 
 
 class KioskScanFaceResponse(BaseModel):

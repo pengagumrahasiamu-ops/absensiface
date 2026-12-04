@@ -16,6 +16,8 @@ class DailyReportSummary(BaseModel):
     tepat_waktu_count: int
     terlambat_count: int
     tidak_hadir_count: int
+    sakit_count: int
+    izin_count: int
     wajah_count: int
     nisn_count: int
     manual_count: int

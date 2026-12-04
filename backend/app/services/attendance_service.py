@@ -49,6 +49,19 @@ class GateClosedError(Exception):
         )
 
 
+class AlreadyPresentError(Exception):
+    """Dilempar ketika siswa sudah masuk gerbang sehingga tidak boleh ditimpa menjadi sakit/izin."""
+
+    def __init__(self, student_name: str, current_status: AttendanceStatus) -> None:
+        self.student_name = student_name
+        self.current_status = current_status
+        label = "Terlambat" if current_status == AttendanceStatus.TERLAMBAT else "Tepat Waktu"
+        super().__init__(
+            f"{student_name} sudah tercatat masuk gerbang hari ini ({label}) "
+            "sehingga tidak dapat diubah menjadi sakit/izin."
+        )
+
+
 @dataclass(frozen=True)
 class GateScheduleSettings:
     jam_batas_terlambat: time
@@ -64,6 +77,7 @@ class RecordedAttendanceResult:
     attendance: Attendance
     student_name: str
     already_recorded: bool
+    already_excused: bool = False
 
 
 def _parse_hhmm(raw: str | None, fallback: time) -> time:
@@ -280,8 +294,10 @@ class AttendanceService:
         catatan: str | None = None,
         now: datetime | None = None,
         schedule: GateScheduleSettings | None = None,
+        allow_overwrite_excused: bool = False,
+        recorder_name: str | None = None,
     ) -> RecordedAttendanceResult:
-        """Mencatat kehadiran gerbang (anti-duplikasi harian + hitung grace_period_menit)."""
+        """Mencatat kehadiran gerbang (anti-duplikasi harian + grace period + proteksi sakit/izin)."""
         active_schedule = schedule or self.get_schedule_settings(db)
         current_dt = self.now_school(now)
         today = current_dt.date()
@@ -301,7 +317,21 @@ class AttendanceService:
                 attendance=existing,
                 student_name=student.nama,
                 already_recorded=True,
+                already_excused=False,
             )
+
+        if existing is not None and existing.status in (
+            AttendanceStatus.SAKIT,
+            AttendanceStatus.IZIN,
+        ):
+            if not allow_overwrite_excused:
+                # Kiosk WAJIB menolak tanpa menimpa DB (AGENTS.md §4B)
+                return RecordedAttendanceResult(
+                    attendance=existing,
+                    student_name=student.nama,
+                    already_recorded=False,
+                    already_excused=True,
+                )
 
         att_status, menit_terlambat = self.evaluate_arrival_status(
             current_dt, active_schedule
@@ -317,13 +347,29 @@ class AttendanceService:
             )
 
         if existing is not None:
+            previous_status = existing.status
+            previous_note = (existing.catatan or "").strip()
+            final_note = (catatan or "").strip() or None
+            if metode == AttendanceMethod.MANUAL and previous_status in (
+                AttendanceStatus.SAKIT,
+                AttendanceStatus.IZIN,
+                AttendanceStatus.TIDAK_HADIR,
+            ):
+                stamp = current_dt.strftime("%H:%M WITA")
+                actor = f" oleh {recorder_name}" if recorder_name else ""
+                audit_prefix = f"[Koreksi dari {previous_status.value} ke hadir manual pada {stamp}{actor}]"
+                merged_parts = [f"{audit_prefix} {final_note or ''}".strip()]
+                if previous_note:
+                    merged_parts.append(f"Catatan sebelumnya: {previous_note}")
+                final_note = " | ".join(merged_parts)
+
             existing.jam_masuk = jam_masuk
             existing.metode = metode
             existing.status = att_status
             existing.menit_terlambat = menit_terlambat
             existing.foto_bukti_url = foto_bukti_url
             existing.dicatat_oleh = dicatat_oleh
-            existing.catatan = catatan
+            existing.catatan = final_note
             attendance = existing
         else:
             attendance = Attendance(
@@ -348,7 +394,84 @@ class AttendanceService:
             attendance=attendance,
             student_name=student.nama,
             already_recorded=False,
+            already_excused=False,
         )
+
+    def record_excused_attendance(
+        self,
+        db: Session,
+        *,
+        student: Student,
+        excused_status: AttendanceStatus,
+        dicatat_oleh: UUID,
+        recorder_name: str,
+        catatan: str,
+        now: datetime | None = None,
+    ) -> Attendance:
+        """Mencatat status sakit/izin secara cepat (upsert harian, SENYAP tanpa WA).
+
+        Kontrak wajib (AGENTS.md §4C & §4E):
+        - jam_masuk=None, metode='manual', menit_terlambat=None, foto_bukti_url=None.
+        - Menimpa baris `tidak_hadir` (atau `sakit`/`izin`) dengan jejak audit di `catatan`.
+        - Menolak (AlreadyPresentError -> 409) bila siswa sudah `tepat_waktu`/`terlambat`.
+        - DILARANG membuat notifikasi atau memanggil Celery task WhatsApp.
+        """
+        if excused_status not in (AttendanceStatus.SAKIT, AttendanceStatus.IZIN):
+            raise ValueError("Status excused hanya mendukung 'sakit' atau 'izin'.")
+
+        current_dt = self.now_school(now)
+        today = current_dt.date()
+        cleaned_note = catatan.strip()
+
+        existing = db.scalar(
+            select(Attendance).where(
+                Attendance.student_id == student.id,
+                Attendance.tanggal == today,
+            )
+        )
+        if existing is not None and existing.status in (
+            AttendanceStatus.TEPAT_WAKTU,
+            AttendanceStatus.TERLAMBAT,
+        ):
+            raise AlreadyPresentError(student.nama, existing.status)
+
+        if existing is not None:
+            previous_status = existing.status
+            previous_note = (existing.catatan or "").strip()
+            stamp = current_dt.strftime("%H:%M WITA")
+            audit_prefix = (
+                f"[Koreksi dari {previous_status.value} ke {excused_status.value} "
+                f"pada {stamp} oleh {recorder_name}]"
+            )
+            merged_parts = [f"{audit_prefix} {cleaned_note}".strip()]
+            if previous_note:
+                merged_parts.append(f"Catatan sebelumnya: {previous_note}")
+
+            existing.jam_masuk = None
+            existing.metode = AttendanceMethod.MANUAL
+            existing.status = excused_status
+            existing.menit_terlambat = None
+            existing.foto_bukti_url = None
+            existing.dicatat_oleh = dicatat_oleh
+            existing.catatan = " | ".join(merged_parts)
+            attendance = existing
+        else:
+            attendance = Attendance(
+                student_id=student.id,
+                tanggal=today,
+                jam_masuk=None,
+                metode=AttendanceMethod.MANUAL,
+                status=excused_status,
+                menit_terlambat=None,
+                foto_bukti_url=None,
+                dicatat_oleh=dicatat_oleh,
+                catatan=cleaned_note,
+            )
+            db.add(attendance)
+
+        db.commit()
+        db.refresh(attendance)
+        return attendance
 
     def record_spoofing_incident(
         self,

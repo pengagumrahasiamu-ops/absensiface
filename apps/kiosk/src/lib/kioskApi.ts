@@ -1,13 +1,22 @@
-export type AttendanceStatus = "tepat_waktu" | "terlambat" | "tidak_hadir";
+export type AttendanceStatus =
+  | "tepat_waktu"
+  | "terlambat"
+  | "tidak_hadir"
+  | "sakit"
+  | "izin";
 
 export type KioskScanResultType =
   | "matched"
   | "already_recorded"
+  | "already_excused"
   | "unrecognized"
   | "spoofing_detected"
   | "no_face_detected";
 
-export type KioskNisnResultType = "recorded" | "already_recorded";
+export type KioskNisnResultType =
+  | "recorded"
+  | "already_recorded"
+  | "already_excused";
 
 export interface KioskScanFaceResponse {
   result: KioskScanResultType;
