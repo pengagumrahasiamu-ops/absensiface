@@ -38,11 +38,27 @@ class Settings(BaseSettings):
 
     WHATSAPP_ACCESS_TOKEN: str = ""
     WHATSAPP_GRAPH_API_VERSION: str = "v21.0"
+
+    # Mode Sandbox Notifikasi Telegram (ISSUE-18 — hanya via .env, dilarang di UI/settings)
+    NOTIFICATION_PROVIDER: str = "whatsapp"
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_SANDBOX_CHAT_ID: str = ""
+
     STORAGE_ROOT: Path = Path("./storage")
 
     MODELS_DIR: Path = Path("./backend/models")
     INSIGHTFACE_MODEL_PACK: str = "buffalo_sc"
     FACE_MATCH_MAX_COSINE_DISTANCE: float = 0.45
+
+    @field_validator("NOTIFICATION_PROVIDER")
+    @classmethod
+    def validate_notification_provider(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"whatsapp", "telegram"}:
+            raise ValueError(
+                "NOTIFICATION_PROVIDER hanya mendukung 'whatsapp' atau 'telegram'."
+            )
+        return normalized
 
     @field_validator("INSIGHTFACE_MODEL_PACK")
     @classmethod

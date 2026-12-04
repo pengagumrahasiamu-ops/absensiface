@@ -1,6 +1,6 @@
 # Tasklist & Log Estafet — Absensi Kiosk SMAN 3 Bontang
 
-> **ATURAN KETAT:** Daftar 17 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
+> **ATURAN KETAT:** Daftar 18 tiket di bawah ini **TERKUNCI 1-banding-1** mengikuti `issue.md`.
 > Agen AI **dilarang** menambah, menghapus, menggabung, atau mengubah nomor/judul tiket.
 > Baca `task-instruction.md` dan `AGENTS.md` sebelum memulai.
 
@@ -8,7 +8,7 @@
 
 ## Status Proyek Saat Ini
 
-- **Progres:** `17/17 tiket`
+- **Progres:** `18/18 tiket`
 - **Tiket Berikutnya:** `Selesai`
 - **Model / Sesi Terakhir:** `Antigravity (Gemini 4 Neon) — 2026-12-04`
 - **Lingkungan Lokal:** `Hybrid (Docker: db pgvector + redis | Lokal: FastAPI, Celery, Vite)`
@@ -140,8 +140,8 @@
   - **Migrasi / `.env`:** Migrasi Alembic eksplisit `0002_add_sakit_izin_attendance_status` (`ALTER TYPE attendance_status ADD VALUE IF NOT EXISTS 'sakit' / 'izin'`). Tidak ada perubahan `.env`.
   - **Catatan estafet:** Seluruh **17/17 tiket** (Fase 0 s/d Fase 5) telah selesai dan lulus DoD! Endpoint `POST /api/v1/piket/excused-attendance` aktif (senyap tanpa WA, tanpa `dispensasi`/unggah surat dokter), `POST /api/v1/piket/manual-attendance` dapat mengoreksi `sakit`/`izin`/`tidak_hadir`, Kiosk menampilkan layar peringatan `already_excused` dengan auto-reset, Celery Beat otomatis melewati `sakit`/`izin`, dan `/reports/highlights` mengecualikan `sakit`/`izin`.
 
-  - [ ] **ISSUE-18:** Mode Sandbox Notifikasi Telegram (Provider Switch via `.env`) *(Dep: ISSUE-11, ISSUE-12, ISSUE-17)*
-  - **File dibuat/diubah:** `-`
-  - **Verifikasi DoD:** `-`
-  - **Migrasi / `.env`:** `-`
-  - **Catatan estafet:** `-`
+- [x] **ISSUE-18:** Mode Sandbox Notifikasi Telegram (Provider Switch via `.env`) *(Dep: ISSUE-11, ISSUE-12, ISSUE-17)*
+  - **File dibuat/diubah:** `backend/app/core/config.py`, `backend/app/services/telegram_service.py`, `backend/app/workers/tasks.py`, `.env.example`
+  - **Verifikasi DoD:** `alembic check` (0 drift — 0 migrasi DB, LULUS), `python -c "from app.main import app; from app.workers.celery_app import celery_app; import app.workers.tasks"` (LULUS), `.env.example` memuat `NOTIFICATION_PROVIDER=whatsapp`, `TELEGRAM_BOT_TOKEN=`, `TELEGRAM_SANDBOX_CHAT_ID=` (LULUS), uji integrasi 6 skenario termasuk kegagalan jujur token kosong & HTTP 403/500 (LULUS), uji kirim nyata ke Telegram dengan `NOTIFICATION_PROVIDER=telegram` pada 1 skenario `terlambat` (`message_id=3`) & 1 skenario `tidak_hadir` redaksi lunak (`message_id=4`) dengan `notifications.status = 'terkirim'` di PostgreSQL (LULUS)
+  - **Migrasi / `.env`:** Tidak ada migrasi DB dan tidak ada perubahan frontend. Menambahkan `NOTIFICATION_PROVIDER=whatsapp`, `TELEGRAM_BOT_TOKEN=`, dan `TELEGRAM_SANDBOX_CHAT_ID=` khusus di `.env.example` / `.env` (dilarang di tabel `settings`/UI).
+  - **Catatan estafet:** Seluruh **18/18 tiket** (Fase 0 s/d Fase 5) telah tuntas dan lulus DoD! `whatsapp_service.py` tetap 100% utuh sebagai kanal produksi default (`NOTIFICATION_PROVIDER=whatsapp`); untuk pengujian lokal cukup setel `NOTIFICATION_PROVIDER=telegram` beserta `TELEGRAM_BOT_TOKEN` & `TELEGRAM_SANDBOX_CHAT_ID` di `.env` (dengan redaksi token otomatis pada `error_message`). Rem hari libur (`mode_libur`, `hari_aktif_sekolah`) serta perilaku senyap `sakit`/`izin` tetap berlaku penuh.
