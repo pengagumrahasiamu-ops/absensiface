@@ -129,3 +129,13 @@
   - **Verifikasi DoD:** `docker compose config --services` & `docker compose config --quiet` (6 layanan `db`, `redis`, `backend`, `worker`, `scheduler`, `nginx` valid — 0 error, LULUS), `npx tsc --noEmit && npm run build` di `apps/kiosk` (0 error — LULUS) dan `apps/dashboard` (0 error — LULUS), `alembic upgrade head`, `alembic check` (0 drift), & `python -c "from app.main import app; from app.workers.celery_app import celery_app"` di `backend/` (0 error — LULUS), validasi akhiran baris `LF` pada seluruh skrip/Dockerfile/Nginx (LULUS)
   - **Migrasi / `.env`:** Tidak ada migrasi/variabel wajib baru. Variabel opsional port reverse proxy (`HTTP_PORT` default `80`, `HTTPS_PORT` default `443`) tersedia di `docker-compose.yml`. Folder `nginx/certs/*` (kecuali `.gitkeep`) dan `backups/` sudah diabaikan di `.gitignore`.
   - **Catatan estafet:** Seluruh **16/16 tiket** (Fase 0 s/d Fase 4) proyek Absensi Kiosk Gerbang SMAN 3 Bontang telah selesai dan lulus DoD! Untuk deployment ke Mini-PC sekolah: aktifkan **UPS** & **Full Disk Encryption (LUKS/BitLocker)**, isi `.env` produksi, unduh model ONNX (`backend/scripts/download_models.py`), jalankan `./scripts/generate-local-ssl.sh <IP_LAN> <HOSTNAME>`, pasang `nginx/certs/sman3-bontang-local-ca.crt` di 2 tablet kiosk, jalankan `docker compose up -d --build`, dan jadwalkan `scripts/backup-encrypted.sh` harian via cron ke media penyimpanan terpisah.
+
+  ---
+
+## Fase 5 — Ekstensi Operasional Piket (Brownfield)
+
+- [ ] **ISSUE-17:** Pencatatan Cepat Sakit/Izin oleh Guru Piket (Senyap Tanpa WA) *(Dep: ISSUE-08, ISSUE-12, ISSUE-13)*
+  - **File dibuat/diubah:** `-`
+  - **Verifikasi DoD:** `-`
+  - **Migrasi / `.env`:** `-`
+  - **Catatan estafet:** `-`

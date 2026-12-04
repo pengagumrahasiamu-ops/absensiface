@@ -6,15 +6,16 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi seluruh AI coding agent (Anti
 
 ## 1. Konteks & Sumber Kebenaran (*Source of Truth*)
 
-- **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin, serta notifikasi WhatsApp Cloud API resmi (Meta).
+- **Tujuan Sistem:** Aplikasi pencatatan **bukti fisik masuk gerbang** untuk **SMAN 3 Bontang** menggunakan 2 unit tablet kiosk (scan wajah + anti-spoofing + jalur cadangan NISN), dashboard Guru Piket & Admin (termasuk pencatatan cepat `sakit`/`izin` oleh Guru Piket), serta notifikasi WhatsApp Cloud API resmi (Meta).
 - **Dokumen Acuan:**
-  1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database yang sudah *freeze*.
-  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk 16 tiket eksekusi berurutan.
+  1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database.
+  2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk **17 tiket** eksekusi berurutan (`ISSUE-01` s.d. `ISSUE-17`).
   3. `task-instruction.md` (*Read-Only*) — pintu masuk universal, protokol *bootstrapping*, dan format estafet antar-model.
   4. `.agents/tasklist.md` (*Read-Write*) — satu-satunya buku log progres dan catatan estafet (*handoff*) antar-sesi/model.
 - **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
   - Jangan membuat fitur absensi kelas / per mata pelajaran (tetap manual kertas).
-  - Jangan menambahkan status `sakit`, `izin`, atau `dispensasi` ke database.
+  - Jangan membuat portal/bot pengajuan izin mandiri oleh wali murid, unggah foto surat dokter, atau alur *approval* berjenjang (pencatatan `sakit`/`izin` murni input cepat oleh Guru Piket di dashboard).
+  - Jangan menambahkan status `dispensasi` ke database.
   - Jangan membuat fitur absen pulang (*check-out*).
   - Semua judul/ekspor laporan wajib bernama **"Rekap Akses Gerbang"**, bukan rekap absensi final sekolah.
 
@@ -45,7 +46,7 @@ absensi-kiosk-sekolah/
 │   └── spoofing_evidence/
 ├── AGENTS.md                   # konstitusi & aturan keras (Read-Only)
 ├── PRD.md                      # spesifikasi produk (Read-Only)
-├── issue.md                    # rincian 16 tiket (Read-Only)
+├── issue.md                    # rincian 17 tiket (Read-Only)
 ├── task-instruction.md         # panduan estafet antar-model (Read-Only)
 ├── .env.example
 ├── docker-compose.yml          # konfigurasi produksi (6 layanan)
@@ -56,7 +57,7 @@ absensi-kiosk-sekolah/
 ### Aturan Strict per Aplikasi
 - **`apps/kiosk`:**
   - Wajib tetap ringan: **DILARANG** menginstal `shadcn/ui` atau mengimpor komponen dari `apps/dashboard`.
-  - Hanya memuat `CameraViewport`, `NisnKeypad`, dan `StatusOverlay` (hijau/merah + audio).
+  - Hanya memuat `CameraViewport`, `NisnKeypad`, dan `StatusOverlay` (hijau/merah/peringatan + audio).
   - Deteksi wajah di browser (`apps/kiosk/public/models/`) hanya sebagai *trigger* frame stabil, **bukan** pengenal identitas.
   - Autentikasi menggunakan header `X-Kiosk-API-Key` (tanpa login guru).
 - **`apps/dashboard`:**
@@ -86,20 +87,22 @@ Pengembangan dilakukan dalam mode **Hybrid** agar iterasi cepat:
 - **Tanpa WebSocket:** Kiosk ↔ Backend hanya menggunakan HTTP POST biasa.
 - **Proteksi Folder `storage/`:** Nginx **DILARANG** mengekspos folder `storage/` secara statis. Semua foto (`attendance_photos/`, `face_references/`, `spoofing_evidence/`) hanya boleh disajikan melalui endpoint backend yang dilindungi autentikasi JWT.
 
-### B. Alur Biometrik & Anti-Spoofing
+### B. Alur Biometrik, Anti-Spoofing, & Penanganan Status `sakit`/`izin`
 - **Urutan Mutlak:** MiniFASNet ONNX **WAJIB** dijalankan **sebelum** InsightFace ONNX.
 - **Penanganan Spoofing:**
   - Jika skor melewati `spoofing_threshold` (indikasi layar HP/foto cetak): simpan foto ke `storage/spoofing_evidence/`, tulis baris baru ke `spoofing_logs` (menggunakan `kiosk_id` hasil pemetaan `X-Kiosk-API-Key` dan `spoofing_score` mentah), lalu kembalikan instruksi blokir ke Kiosk.
   - Kiosk **WAJIB memblokir tombol "Input NISN"**, menampilkan layar merah peringatan, dan mengarahkan siswa ke Guru Piket.
 - **Penanganan Wajah Asli Gagal Dikenali:** Hanya jika MiniFASNet menyatakan wajah asli tetapi InsightFace tidak menemukan kecocokan di `pgvector`, API mengembalikan status gagal kenali dan Kiosk menampilkan tombol **"Input NISN"**.
+- **Penanganan Siswa Berstatus `sakit`/`izin` di Kiosk:** Jika siswa yang sudah ditandai `sakit` atau `izin` pada hari yang sama ternyata melakukan scan wajah atau input NISN di Kiosk, backend **WAJIB menolak** (tidak menimpa database) dan mengembalikan status `already_excused` agar Kiosk mengarahkan siswa ke Guru Piket untuk koreksi melalui `manual-attendance`.
 
 ### C. Integritas Skema Database (9 Tabel)
 Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 1. `teachers`, `classes`, `students`, `guardians`, `face_data`, `attendance`, `notifications`, `spoofing_logs`, `settings`.
 2. **`face_data.face_embedding`:** wajib tipe `VECTOR(512)` (`pgvector`), bukan `JSONB`.
-3. **`attendance.status`:** wajib `ENUM('tepat_waktu', 'terlambat', 'tidak_hadir')`.
+3. **`attendance.status`:** wajib `ENUM('tepat_waktu', 'terlambat', 'tidak_hadir', 'sakit', 'izin')`.
 4. **`attendance` kolom wajib `nullable`:** `jam_masuk`, `metode`, `menit_terlambat`, `foto_bukti_url`, `dicatat_oleh`, `catatan`.
-5. **`notifications.tipe`:** wajib `ENUM('terlambat', 'tidak_hadir')` (tanpa `'susulan'`). Kolom `attendance_id`, `error_message`, `dikirim_pada` bersifat `nullable`.
+   - Kontrak khusus baris `sakit`/`izin`: `jam_masuk = NULL`, `metode = 'manual'`, `menit_terlambat = NULL`, `foto_bukti_url = NULL`, `dicatat_oleh = current_user.id`, dan `catatan` wajib terisi alasan singkat.
+5. **`notifications.tipe`:** wajib `ENUM('terlambat', 'tidak_hadir')` (tanpa `'susulan'`, tanpa notifikasi untuk `sakit`/`izin`). Kolom `attendance_id`, `error_message`, `dikirim_pada` bersifat `nullable`.
 6. **`spoofing_logs`:** **TIDAK** memiliki `student_id`. Kolom `ditindak_oleh` dan `catatan` bersifat `nullable`.
 
 ### D. Pemisahan Sumber Konfigurasi (`.env` vs Tabel `settings`)
@@ -113,6 +116,7 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 
 ### E. WhatsApp Cloud API & Kepatuhan UU PDP No. 27/2022
 - **WhatsApp Resmi Only:** Dilarang menulis integrasi Fonnte atau Wablas. Gunakan endpoint resmi Graph API Meta (template pesan kategori Utility).
+- **Senyap untuk `sakit`/`izin`:** Pencatatan `sakit` atau `izin` oleh Guru Piket **TIDAK** memicu notifikasi WhatsApp dan otomatis dilewati oleh penyapuan `tidak_hadir` Celery Beat pukul 08.00 WITA.
 - **Rem Hari Libur:** Penjadwal Celery Beat wajib mengecek `hari_aktif_sekolah` dan `mode_libur == false` sebelum menandai `tidak_hadir` dan mengantrekan pesan WA.
 - **Redaksi Lunak:** Pesan tidak hadir wajib berbunyi lunak (mengakomodasi siswa yang sudah izin/sakit ke sekolah).
 - **Penghapusan Biometrik Permanen:** Ketika `students.status_aktif` diubah menjadi `false` (lulus/keluar), sistem **WAJIB menghapus permanen** seluruh baris `face_data` milik siswa tersebut beserta berkas fisiknya di `storage/face_references/`.
@@ -124,9 +128,9 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
 ## 5. Larangan Jalan Pintas (*Anti-Laziness Rules*)
 
 1. **Dilarang Memalsukan AI:** Jangan mengganti inferensi MiniFASNet atau InsightFace dengan fungsi *dummy* / `return True` permanen. Gunakan ONNX Runtime sungguhan; jika berkas model `.onnx` belum tersedia di repo, sediakan skrip utilitas pengunduh/verifikasi model beserta instruksi jelasnya di `README.md`.
-2. **Dilarang Bypass Migrasi:** Setiap perubahan model SQLAlchemy **wajib** disertai file migrasi Alembic baru. Jangan mengandalkan `Base.metadata.create_all()` di kode produksi.
+2. **Dilarang Bypass Migrasi:** Setiap perubahan model SQLAlchemy **wajib** disertai file migrasi Alembic baru (termasuk penambahan nilai ENUM PostgreSQL secara eksplisit). Jangan mengandalkan `Base.metadata.create_all()` di kode produksi.
 3. **Dilarang Meninggalkan Stub:** Jangan menulis `TODO`, `pass`, atau placeholder kosong pada endpoint/komponen yang menjadi bagian dari tiket aktif.
-4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 16 tiket di `.agents/tasklist.md`.
+4. **Dilarang Lintas Tiket & Edit Buku Soal:** Kerjakan **satu tiket** per sesi sesuai urutan dependensi. Jangan mengedit `issue.md`, dan jangan menambah/menghapus/mengubah struktur 17 tiket di `.agents/tasklist.md`.
 
 ---
 
@@ -139,7 +143,7 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
    - **Perubahan Database / Backend:**
      - Migrasi Alembic berjalan mulus terhadap PostgreSQL Docker lokal: `alembic upgrade head`.
      - Aplikasi backend dapat dimuat tanpa error sintaks/impor: `python -c "from app.main import app"`.
-     - Khusus Fase 3 & 4 (Celery): `python -c "from app.workers.celery_app import celery_app"`.
+     - Khusus Fase 3, 4, & 5 (Celery): `python -c "from app.workers.celery_app import celery_app"`.
    - **Perubahan `apps/kiosk`:**
      - `npx tsc --noEmit` lulus (0 error).
      - `npm run build` lulus (0 error).
@@ -148,4 +152,4 @@ Pastikan migrasi Alembic dan model SQLAlchemy mematuhi aturan tepat ini:
      - `npm run build` lulus (0 error).
    - **Konfigurasi Produksi (`ISSUE-16`):**
      - `docker compose config` lulus validasi sintaks (0 error).
-4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/16 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.
+4. **Catat Progres & Estafet:** Perbarui `.agents/tasklist.md` (centang `[x]` pada tiket yang lulus DoD, naikkan fraksi `X/17 tiket`, geser `Tiket Berikutnya`, dan lengkapi 4 baris catatan estafet sesuai `task-instruction.md`) **sebelum** melapor ke pengguna. **Jangan** mengedit `issue.md`.

@@ -25,7 +25,7 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
 - Sistem ini **hanya mencatat bukti fisik masuk gerbang** sekolah (siapa melewati gerbang, jam berapa, dengan foto bukti).
 - **Absensi di dalam kelas tetap menggunakan kertas manual oleh guru.** Status kehadiran mata pelajaran, izin meninggalkan kelas, atau kehadiran per jam pelajaran **tidak** dikelola sistem ini.
 - Kasus siswa yang sudah memindai di gerbang lalu **bolos atau keluar kelas** berada **di luar cakupan sistem** dan tetap menjadi tanggung jawab guru/wali kelas.
-- Sistem tidak menetapkan status `sakit` atau `izin` pada rekam kehadiran; pengajuan izin/sakit tetap diproses administratif oleh sekolah.
+- Pencatatan status `sakit` dan `izin` di sistem hanya berupa **input cepat oleh Guru Piket** di dashboard (tanpa unggah foto surat dokter, tanpa portal/bot pengajuan mandiri oleh wali murid, tanpa status `dispensasi`, dan tanpa alur persetujuan berjenjang); verifikasi berkas izin/sakit secara administratif tetap menjadi kewenangan sekolah.
 - Laporan yang dihasilkan sistem adalah **Rekap Akses Gerbang**, bukan rekap absensi kelas final.
 
 ---
@@ -39,17 +39,18 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
 | F2 | Kiosk menyediakan tombol "Input NISN" bila **wajah asli gagal dikenali** (**bukan** karena terdeteksi indikasi spoofing) | Input menggunakan papan angka layar sentuh, bukan keyboard fisik; saat spoofing terdeteksi, tombol ini diblokir dan siswa diarahkan ke Guru Piket |
 | F3 | Setiap kehadiran tersimpan bersama foto bukti dan cap waktu | Foto diambil otomatis saat wajah atau NISN tervalidasi |
 | F4 | Sistem membedakan status **Hadir Tepat Waktu** dan **Terlambat** berdasarkan jam batas yang diatur sekolah | Tampilan layar hijau untuk tepat waktu, merah untuk terlambat; berlaku `grace_period_menit` sebagai jeda toleransi antrean sebelum siswa dicap terlambat |
-| F5 | Guru piket dapat mencari siswa dan menandai kehadiran secara manual | Disertai catatan alasan dan riwayat pencatatan manual |
+| F5 | Guru piket dapat mencari siswa dan menandai kehadiran secara manual | Disertai catatan alasan dan riwayat pencatatan manual; juga diizinkan mengoreksi/menimpa status `sakit`, `izin`, atau `tidak_hadir` hari itu menjadi hadir manual bila siswa ternyata datang ke gerbang |
 | F6 | Sistem mengirim notifikasi WhatsApp ke wali saat siswa terlambat | Pesan memuat nama siswa, jam kedatangan, dan status keterlambatan |
-| F7 | Sistem mengirim notifikasi WhatsApp "Kabar Tidak Hadir" ke wali bila siswa tidak tercatat masuk gerbang sampai batas waktu tertentu | Dipicu otomatis oleh penjadwal sistem; redaksi bersifat lunak (mengakomodasi siswa yang sudah mengajukan izin/sakit) dan tidak dikirim pada hari libur atau di luar hari sekolah aktif |
+| F7 | Sistem mengirim notifikasi WhatsApp "Kabar Tidak Hadir" ke wali bila siswa tidak tercatat masuk gerbang sampai batas waktu tertentu | Dipicu otomatis oleh penjadwal sistem; otomatis melewati siswa yang sudah ditandai `sakit` atau `izin` oleh Guru Piket sebelum batas waktu; redaksi tetap bersifat lunak (mengakomodasi siswa yang izin/sakitnya belum sempat dicatat) dan tidak dikirim pada hari libur atau di luar hari sekolah aktif |
 | F8 | Guru dapat memantau status pengiriman pesan (terkirim / gagal / menunggu) dan mengirim ulang | Termasuk alasan kegagalan |
-| F9 | Sekolah dapat melihat dan mengunduh **Rekap Akses Gerbang** harian per kelas dan per status | Format berkas siap cetak untuk rapat; diberi nama tegas sebagai rekap akses gerbang agar tidak rancu dengan rekap absensi kelas final |
+| F9 | Sekolah dapat melihat dan mengunduh **Rekap Akses Gerbang** harian per kelas dan per status | Format berkas siap cetak untuk rapat; diberi nama tegas sebagai rekap akses gerbang agar tidak rancu dengan rekap absensi kelas final; mencakup status `sakit`/`izin` pada filter & ekspor, namun mengecualikannya dari daftar sorotan siswa bermasalah |
 | F10 | Admin dapat mengelola data siswa, kelas, wali, guru piket, serta mendaftarkan wajah siswa | Termasuk pembaruan wajah yang sulit dikenali, pendaftaran satuan, dan **unggah foto massal (bulk upload)** dari sesi potret siswa sekolah |
 | F11 | Admin dapat mengatur jam masuk, jam buka/tutup gerbang, toleransi antrean, hari sekolah aktif, mode libur, sensitivitas anti-spoofing, sambungan WhatsApp, dan hak akses | Meliputi `jam_batas_terlambat`, `grace_period_menit`, `hari_aktif_sekolah`, `mode_libur`, `spoofing_threshold`; guru dan admin memiliki akun masing-masing |
 | F12 | Kiosk mengakses API tanpa login guru, memakai **kunci API unik per perangkat** | Header `X-Kiosk-API-Key`; kunci tidak tunggal melainkan dipetakan per perangkat di `.env` (mis. `KIOSK_API_KEYS={"kiosk-1":"...","kiosk-2":"..."}`), sehingga backend otomatis mengetahui `kiosk_id` asal permintaan untuk pencatatan `spoofing_logs`; kiosk tidak menampilkan data siswa selain umpan balik absensi |
 | F13 | Guru piket memiliki fitur **Patroli NISN** untuk mengaudit kehadiran yang dicatat melalui jalur NISN | Menampilkan foto jepretan kiosk bersanding dengan foto referensi siswa; tersedia aksi **Tolak / Batalkan** yang mengembalikan status ke `tidak_hadir`, mencatat jejak audit guru pembatal, dan memicu notifikasi WhatsApp tidak hadir ke wali |
 | F14 | Sistem menjalankan **passive anti-spoofing** sebelum pencocokan wajah | Jika terdeteksi indikasi spoofing (layar HP / foto cetak), jalur **Input NISN diblokir**, layar menampilkan peringatan merah, foto tangkapan disimpan sebagai barang bukti, dan siswa diarahkan ke Guru Piket |
 | F15 | Guru Piket dapat meninjau **log insiden spoofing** (`spoofing_logs`) di dashboard | Daftar insiden menampilkan foto tangkapan kiosk beserta `spoofing_score`, asal perangkat (`kiosk_id`), dan waktu kejadian; guru mengisi `ditindak_oleh` serta `catatan` berisi hasil verifikasi lapangan (benar kecurangan atau *false reject*) |
+| F16 | Guru Piket dapat menandai status **Sakit** atau **Izin** secara cepat (senyap tanpa WA) | Menggunakan logika *upsert* harian: dapat membuat baris baru atau menimpa status `tidak_hadir` (bila kabar datang lewat batas waktu), tetapi menolak menimpa siswa yang sudah masuk gerbang (`tepat_waktu`/`terlambat`); wajib disertai catatan alasan singkat, tidak mengirim notifikasi WhatsApp, dan otomatis dilewati penyapuan `tidak_hadir`; bila siswa berstatus `sakit`/`izin` ternyata memindai wajah atau mengetik NISN di kiosk, kiosk menolak dan mengarahkan siswa ke Guru Piket untuk koreksi |
 
 ### Persyaratan Non-Fungsional
 - **Kecepatan:** Proses anti-spoofing + pengenalan wajah hingga umpan balik layar maksimal ±3 detik pada perangkat tablet standar.
@@ -58,7 +59,7 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
 - **Kemudahan pakai kiosk:** Antarmuka kiosk berukuran besar, kontras tinggi, dapat dioperasikan anak sekolah tanpa pendampingan, dan terkunci pada satu layar penuh (tidak bisa keluar aplikasi).
 - **Keandalan notifikasi:** Pengiriman WhatsApp dilakukan melalui antrean agar kegagalan sementara tidak menghilangkan pesan; ada mekanisme coba ulang.
 - **Ketersediaan:** Sistem berjalan di **server lokal (Mini-PC)** yang terpasang pada jaringan LAN/Wi-Fi internal sekolah, dilindungi **UPS** untuk server dan database. Akses HTTPS dari tablet kiosk memakai **sertifikat SSL lokal (self-signed / CA internal)** yang dipasang di tiap tablet, dan sistem dioperasikan setiap hari sekolah pada jam gerbang dibuka.
-- **Auditabilitas:** Setiap perubahan data kehadiran manual maupun pembatalan kehadiran oleh Patroli NISN tercatat siapa pelakunya dan kapan.
+- **Auditabilitas:** Setiap perubahan data kehadiran manual, penandaan/koreksi status `sakit` dan `izin`, maupun pembatalan kehadiran oleh Patroli NISN tercatat siapa pelakunya dan kapan.
 
 ---
 
@@ -81,24 +82,25 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
 - **Konfirmasi Berhasil** — Sistem menampilkan nama siswa dan status masuk setelah NISN dikenali.
 
 **Verifikasi Guru Piket** (prioritas: sedang)
-- **Pencarian Nama** — Guru mencari nama atau kelas siswa yang tidak terdeteksi sistem.
-- **Centang Kehadiran** — Guru menandai siswa hadir langsung dari layar piket tanpa perlu alat lain.
+- **Pencarian Nama** — Guru mencari nama atau kelas siswa yang tidak terdeteksi sistem (menampilkan status hari ini, termasuk badge `Sakit`/`Izin`).
+- **Centang Kehadiran** — Guru menandai siswa hadir langsung dari layar piket tanpa perlu alat lain (juga dapat menimpa status `sakit`, `izin`, atau `tidak_hadir` hari itu bila perlu koreksi).
 - **Catatan Alasan** — Guru dapat menuliskan alasan singkat mengapa kehadiran dicatat manual.
 - **Riwayat Manual** — Daftar semua absensi yang dicatat manual tersimpan dan mudah ditelusuri.
+- **Tandai Sakit / Izin Cepat (Senyap Tanpa WA)** — Guru piket dapat menandai siswa yang belum hadir atau yang sudah terlanjur berstatus `tidak_hadir` menjadi `sakit` atau `izin` disertai catatan alasan singkat (tanpa unggah surat dokter dan tanpa notifikasi WhatsApp). Siswa yang sudah masuk gerbang (`tepat_waktu`/`terlambat`) ditolak untuk ditimpa menjadi `sakit`/`izin`.
 - **Patroli NISN** — Halaman audit anti titip absen: menampilkan daftar khusus siswa yang absen melalui jalur NISN hari itu, dengan **foto jepretan kiosk disandingkan langsung dengan foto referensi siswa**. Guru piket menekan tombol **"Tolak / Batalkan"** bila wajah pada foto jepretan tidak cocok; status kehadiran berubah kembali menjadi `tidak_hadir`, jejak audit guru pembatal tercatat, dan notifikasi WhatsApp tidak hadir dikirim ke wali.
 - **Log Insiden Spoofing** — Halaman tinjauan `spoofing_logs`: menampilkan foto bukti tangkapan kiosk (dari `storage/spoofing_evidence/`), `spoofing_score` MiniFASNet, `kiosk_id` asal tangkapan, dan waktu kejadian. Guru piket mengisi `catatan` hasil verifikasi lapangan — apakah benar percobaan kecurangan atau *false reject* akibat cahaya/posisi — dan sistem mencatat `ditindak_oleh` beserta waktu peninjauan.
 
 ### Fase 3 — Transparansi ke Wali Murid
 **Notifikasi WhatsApp** (prioritas: tinggi)
 - **Peringatan Terlambat** — Pesan otomatis terkirim ke wali berisi jam kedatangan anak yang melewati batas.
-- **Kabar Tidak Hadir** — Wali diberi tahu dengan redaksi lunak, mis. *"Ananda belum tercatat masuk gerbang; abaikan pesan ini jika sudah mengajukan izin/sakit ke pihak sekolah."* Pesan hanya dikirim pada hari sekolah aktif dan tidak aktif saat `mode_libur` menyala.
+- **Kabar Tidak Hadir** — Wali diberi tahu dengan redaksi lunak, mis. *"Ananda belum tercatat masuk gerbang; abaikan pesan ini jika sudah mengajukan izin/sakit ke pihak sekolah."* Siswa yang sudah ditandai `sakit` atau `izin` oleh Guru Piket sebelum batas waktu otomatis dilewati (senyap tanpa WA). Pesan hanya dikirim pada hari sekolah aktif dan tidak aktif saat `mode_libur` menyala.
 - **Status Pengiriman** — Guru bisa melihat pesan mana yang sudah terkirim, gagal, atau masih menunggu.
 - **Kirim Ulang** — Guru dapat mengirim ulang pemberitahuan yang gagal terkirim ke wali.
 
 **Rekap Akses Gerbang** (prioritas: sedang)
-- **Daftar Harian** — Melihat siapa saja yang sudah masuk gerbang hari ini beserta jamnya.
-- **Filter Kelas** — Menyaring data akses gerbang berdasarkan kelas, tanggal, atau status terlambat.
-- **Sorotan Terlambat** — Daftar khusus siswa yang sering terlambat atau tidak tercatat masuk gerbang untuk ditindaklanjuti.
+- **Daftar Harian** — Melihat siapa saja yang sudah masuk gerbang maupun berstatus tidak hadir, sakit, atau izin hari ini beserta jamnya.
+- **Filter Kelas** — Menyaring data akses gerbang berdasarkan kelas, tanggal, atau status (`tepat_waktu`, `terlambat`, `tidak_hadir`, `sakit`, `izin`).
+- **Sorotan Terlambat** — Daftar khusus siswa yang sering `terlambat` atau `tidak_hadir` untuk ditindaklanjuti (mengecualikan status `sakit` dan `izin`).
 - **Unduh Laporan** — Rekap akses gerbang bisa diunduh sebagai berkas untuk rapat guru dan wali.
 
 ### Fase 4 — Pengelolaan Data & Konfigurasi
@@ -125,19 +127,22 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
 1. Siswa tiba di salah satu dari **2 tablet kiosk** di gerbang; kiosk menampilkan layar siap scan dengan panduan posisi berdiri.
 2. Siswa berdiri di depan kamera, sistem menjalankan **pemeriksaan anti-spoofing (MiniFASNet)** lalu memindai wajah (maksimal ±3 detik).
 3. **Terdeteksi indikasi spoofing** (layar HP / foto cetak) → layar berubah **merah** dengan peringatan indikasi kecurangan, foto tangkapan **disimpan sebagai barang bukti**, jalur **"Input NISN" diblokir**, dan siswa langsung diarahkan menghadap **Guru Piket**.
-4. **Wajah asli dan dikenali** → sistem mengambil data identitas, memotret bukti, lalu mengecek jam masuk.
-   - Sebelum jam batas (+ `grace_period_menit`) → layar **hijau** + bunyi berhasil + siswa dipersilakan masuk.
-   - Melewati jam batas setelah toleransi → layar **merah** + peringatan terlambat + siswa tetap boleh masuk, kehadiran tercatat sebagai terlambat.
+4. **Wajah asli dan dikenali** → sistem mengambil data identitas dan mengecek rekam hari ini.
+   - Jika siswa hari itu sudah tercatat berstatus `sakit` atau `izin` → sistem **menolak tanpa mengubah database** (`already_excused`), dan layar menampilkan peringatan agar siswa menuju **Guru Piket** untuk koreksi.
+   - Jika belum tercatat hadir → sistem memotret bukti lalu mengecek jam masuk:
+     - Sebelum jam batas (+ `grace_period_menit`) → layar **hijau** + bunyi berhasil + siswa dipersilakan masuk.
+     - Melewati jam batas setelah toleransi → layar **merah** + peringatan terlambat + siswa tetap boleh masuk, kehadiran tercatat sebagai terlambat.
 5. **Wajah asli tetapi gagal dikenali** (bukan spoofing) → layar menampilkan tombol besar **"Input NISN"**.
    - Siswa mengetik NISN lewat papan angka → kamera menjepret foto → sistem memeriksa NISN.
-   - NISN ditemukan → tampil nama siswa dan status masuk (alur berlanjut seperti langkah 4).
+   - NISN ditemukan & sudah berstatus `sakit`/`izin` hari ini → sistem **menolak tanpa mengubah database** (`already_excused`) dan layar mengarahkan siswa ke **Guru Piket** untuk koreksi.
+   - NISN ditemukan & belum tercatat → tampil nama siswa dan status masuk (alur berlanjut seperti langkah 4).
    - NISN tidak ditemukan → layar menampilkan instruksi **"Silakan menuju Guru Piket"**.
 6. **Semua cara otomatis gagal** → siswa diarahkan ke Guru Piket.
 
 ### B. Alur Guru Piket (Fase 2)
 1. Guru piket membuka dashboard di perangkat piket dan mencari nama atau kelas siswa.
-2. Guru mencentang kehadiran siswa.
-3. Guru menuliskan alasan singkat pencatatan manual (mis. kamera bermasalah, siswa lupa NISN).
+2. Guru mencentang kehadiran siswa (termasuk bila perlu mengoreksi siswa berstatus `sakit`/`izin`/`tidak_hadir` yang ternyata hadir di gerbang).
+3. Guru menuliskan alasan singkat pencatatan manual (mis. kamera bermasalah, siswa lupa NISN, atau koreksi status sakit/izin).
 4. Sistem menyimpan data sebagai kehadiran manual beserta identitas guru pencatat dan waktunya.
 5. Data masuk ke **Riwayat Manual** sehingga dapat ditelusuri kembali.
 6. **Patroli NISN:** guru membuka halaman Patroli NISN yang menampilkan daftar khusus siswa yang absen lewat jalur NISN hari itu.
@@ -145,20 +150,21 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
    - Wajah cocok → guru membiarkan data apa adanya.
    - Wajah tidak cocok (indikasi titip absen) → guru menekan **"Tolak / Batalkan"**; status kehadiran kembali menjadi `tidak_hadir`, jejak audit guru pembatal tersimpan, dan notifikasi WhatsApp tidak hadir diantrekan ke wali.
 7. **Log Insiden Spoofing:** guru piket membuka halaman Log Insiden Spoofing di dashboard untuk meninjau foto bukti tangkapan kiosk, mencocokkannya dengan kondisi lapangan (mis. siswa yang bersangkutan benar-benar berdiri di gerbang), membaca `spoofing_score`, lalu mengisi catatan tindak lanjut — menandai apakah insiden benar merupakan percobaan kecurangan atau *false reject* akibat cahaya/posisi. Catatan tersimpan bersama identitas guru peninjau (`ditindak_oleh`) dan waktunya.
-8. Siswa yang diarahkan kiosk karena indikasi spoofing ditangani guru piket secara manual di gerbang.
+8. **Tandai Sakit / Izin Cepat:** saat menerima kabar dari wali kelas/orang tua bahwa siswa sakit atau izin (baik sebelum pukul 08.00 WITA maupun setelah siswa terlanjur tercatat `tidak_hadir`), guru piket memilih aksi **"Tandai Sakit / Izin"** pada baris siswa dan mengisi catatan alasan singkat. Sistem menyimpan status `sakit`/`izin` secara **senyap tanpa mengirim WhatsApp**, dan siswa otomatis dilewati oleh penyapuan pukul 08.00 WITA. Jika siswa tersebut sudah berstatus `tepat_waktu` atau `terlambat`, sistem menolak perubahan.
+9. Siswa yang diarahkan kiosk karena indikasi spoofing atau karena status `sakit`/`izin` ditangani guru piket secara manual di gerbang.
 
 ### C. Alur Notifikasi Wali (Fase 3)
 1. Penjadwal memeriksa apakah hari ini termasuk `hari_aktif_sekolah` dan `mode_libur` dalam keadaan mati. Bila tidak, evaluasi dan pengiriman massal dilewati.
 2. Sistem mengevaluasi setiap kehadiran yang tercatat.
 3. Bila siswa terlambat → pesan keterlambatan (nama siswa + jam masuk) diantrekan menuju wali.
-4. Bila sampai batas waktu tertentu siswa belum tercatat hadir → pesan "Kabar Tidak Hadir" diantrekan dengan redaksi lunak: *"Ananda belum tercatat masuk gerbang; abaikan pesan ini jika sudah mengajukan izin/sakit ke pihak sekolah."*
+4. Bila sampai batas waktu tertentu siswa belum memiliki rekam kehadiran sama sekali (bukan `sakit` atau `izin`) → sistem menandainya `tidak_hadir` dan pesan "Kabar Tidak Hadir" diantrekan dengan redaksi lunak: *"Ananda belum tercatat masuk gerbang; abaikan pesan ini jika sudah mengajukan izin/sakit ke pihak sekolah."* Siswa berstatus `sakit`/`izin` bersifat senyap (tidak memicu pesan WhatsApp).
 5. Pesan dikirim melalui **WhatsApp Cloud API resmi (Meta)**; statusnya diperbarui menjadi terkirim atau gagal.
 6. Guru memantau daftar status pengiriman; bila ada yang gagal, guru menekan **Kirim Ulang**.
 
 ### D. Alur Rekap Akses Gerbang (Fase 3)
 1. Guru membuka halaman **Rekap Akses Gerbang**.
-2. Guru memilih tanggal, kelas, atau status (tepat waktu / terlambat / tidak hadir / manual) serta jalur pencatatan (wajah / nisn / manual).
-3. Guru melihat daftar harian dan sorotan siswa yang sering terlambat atau tidak tercatat masuk gerbang.
+2. Guru memilih tanggal, kelas, atau status (`tepat_waktu` / `terlambat` / `tidak_hadir` / `sakit` / `izin`) serta jalur pencatatan (`wajah` / `nisn` / `manual`).
+3. Guru melihat daftar harian dan sorotan siswa yang sering `terlambat` atau `tidak_hadir` (mengecualikan siswa berstatus `sakit` dan `izin`).
 4. Guru mengunduh laporan sebagai berkas untuk rapat guru dan wali, dengan judul tegas **"Rekap Akses Gerbang"** (bukan rekap absensi kelas final).
 
 ### E. Alur Admin (Fase 4)
@@ -179,12 +185,12 @@ Karena seluruh siswa SMAN 3 Bontang melewati satu gerbang utama pada jam yang ha
 Sistem terdiri dari tujuh lapisan utama:
 
 1. **Aplikasi Kiosk (React)** — berjalan di **2 unit tablet kiosk** di gerbang sekolah dalam mode layar penuh. Menangani tampilan kamera, umpan balik visual/audio, input NISN, dan pengambilan foto bukti.
-2. **Backend API (Python)** — pusat logika: validasi identitas, penentuan status terlambat, pencatatan kehadiran, serta penyajian data ke dashboard guru dan admin. API menjadi gerbang tunggal sebelum proses biometrik dijalankan.
+2. **Backend API (Python)** — pusat logika: validasi identitas, penentuan status terlambat, pencatatan kehadiran, pencatatan cepat `sakit`/`izin`, serta penyajian data ke dashboard guru dan admin. API menjadi gerbang tunggal sebelum proses biometrik dijalankan.
 3. **Modul Passive Anti-Spoofing (MiniFASNet ONNX)** — berjalan **sebelum** pencocokan wajah. Memeriksa apakah objek di depan kamera adalah wajah asli atau rekayasa (layar HP / foto cetak), lalu mengembalikan hasil *Asli* atau *Indikasi Spoofing* ke API. Bila indikasi spoofing muncul, API menyimpan foto tangkapan sebagai barang bukti dan memerintahkan kiosk memblokir jalur Input NISN.
 4. **Layanan Pengenalan Wajah (InsightFace ONNX)** — modul di dalam backend yang mengubah wajah menjadi representasi numerik dan mencocokkannya dengan data wajah siswa di database **pgvector**. Hanya dijalankan bila MiniFASNet menyatakan frame asli. Seluruh proses berjalan lokal di **Server Lokal (Mini-PC) pada jaringan LAN sekolah** agar tidak bergantung layanan pihak ketiga dan tetap cepat.
 5. **Database PostgreSQL + Penyimpanan Foto** — menyimpan data master, rekam kehadiran, foto bukti, vektor wajah, serta log notifikasi. Berkas fisik berada di Server Lokal dan dilindungi Full Disk Encryption.
-6. **Antrean Notifikasi + WhatsApp Cloud API resmi (Meta)** — worker memproses antrean pesan secara berurutan, mengirim lewat **WhatsApp Cloud API resmi (Meta)**, lalu memperbarui status pengiriman. Pengiriman hanya diproses pada `hari_aktif_sekolah` saat `mode_libur` tidak aktif.
-7. **Dashboard Guru Piket & Admin (React)** — antarmuka web untuk verifikasi manual, Patroli NISN, rekap akses gerbang, pemantauan notifikasi, dan pengelolaan data.
+6. **Antrean Notifikasi + WhatsApp Cloud API resmi (Meta)** — worker memproses antrean pesan secara berurutan, mengirim lewat **WhatsApp Cloud API resmi (Meta)**, lalu memperbarui status pengiriman. Pengiriman hanya diproses pada `hari_aktif_sekolah` saat `mode_libur` tidak aktif, dan hanya untuk status `terlambat` serta `tidak_hadir` (senyap untuk `sakit`/`izin`).
+7. **Dashboard Guru Piket & Admin (React)** — antarmuka web untuk verifikasi manual, penandaan cepat `sakit`/`izin`, Patroli NISN, rekap akses gerbang, pemantauan notifikasi, dan pengelolaan data.
 
 ### Struktur Repositori (Monorepo)
 
@@ -253,7 +259,7 @@ flowchart LR
 
     CAM --> K
     K -->|"Scan wajah / input NISN"| API
-    G -->|"Verifikasi manual & rekap"| API
+    G -->|"Verifikasi manual, sakit/izin & rekap"| API
     A -->|"Kelola data & pengaturan"| API
     API --> AS
     AS -->|"Frame dinyatakan asli"| FR
@@ -295,16 +301,24 @@ sequenceDiagram
         API->>FR: Cari kecocokan wajah via pgvector
         FR-->>API: Identitas siswa (atau gagal)
         alt Wajah dikenali
-            API->>DB: Ambil data siswa & jam batas
-            API->>DB: Simpan kehadiran + foto bukti
-            API-->>K: Status kehadiran (tepat waktu / terlambat)
-            K->>S: Layar hijau (bunyi berhasil) atau merah (peringatan terlambat)
+            API->>DB: Cek status hari ini & jam batas
+            alt Sudah berstatus sakit/izin
+                API-->>K: Tolak (already_excused)
+                K->>S: Layar peringatan + arahkan ke Guru Piket untuk koreksi
+            else Belum tercatat hadir
+                API->>DB: Simpan kehadiran + foto bukti
+                API-->>K: Status kehadiran (tepat waktu / terlambat)
+                K->>S: Layar hijau (bunyi berhasil) atau merah (peringatan terlambat)
+            end
         else Wajah gagal dikenali
             API-->>K: Wajah tidak dikenali
             K->>S: Tampilkan tombol "Input NISN"
             S->>K: Ketik NISN
             K->>API: Kirim NISN + foto bukti
-            alt NISN ditemukan
+            alt NISN ditemukan & berstatus sakit/izin
+                API-->>K: Tolak (already_excused)
+                K->>S: Layar peringatan + arahkan ke Guru Piket untuk koreksi
+            else NISN ditemukan & belum tercatat
                 API->>DB: Validasi NISN & simpan kehadiran
                 API-->>K: Status kehadiran (tepat waktu / terlambat)
                 K->>S: Layar hijau (bunyi berhasil) atau merah (peringatan terlambat)
@@ -315,7 +329,7 @@ sequenceDiagram
         end
     end
 
-    Note over API,DB: Pesan hanya diantrekan bila `hari_aktif_sekolah` aktif dan `mode_libur` mati
+    Note over API,DB: Pesan hanya diantrekan bila `hari_aktif_sekolah` aktif, `mode_libur` mati, dan siswa bukan `sakit`/`izin`
 
     opt Siswa terlambat atau tidak hadir sampai batas waktu
         API->>Q: Antrekan pesan untuk wali
@@ -391,13 +405,13 @@ sequenceDiagram
 | id | UUID (PK) | Identitas unik rekam kehadiran |
 | student_id | UUID (FK → students.id) | Siswa yang hadir |
 | tanggal | DATE | Tanggal kehadiran (satu siswa satu rekam per hari) |
-| jam_masuk | TIME, nullable | Jam tercatat masuk gerbang; kosong bila `status = 'tidak_hadir'` |
-| metode | ENUM('wajah','nisn','manual'), nullable | Jalur pencatatan yang dipakai; kosong bila rekam `tidak_hadir` dibuat otomatis oleh Celery Beat |
-| status | ENUM('tepat_waktu','terlambat','tidak_hadir') | Status kehadiran |
-| menit_terlambat | INTEGER, nullable | Selisih menit terhadap jam batas; kosong bila `tidak_hadir`, bernilai `0` bila tepat waktu |
-| foto_bukti_url | TEXT, nullable | Foto bukti saat masuk gerbang; kosong bila `tidak_hadir` atau dicatat manual oleh guru piket |
-| dicatat_oleh | UUID (FK → teachers.id), nullable | Terisi bila dicatat manual; juga menyimpan guru yang membatalkan kehadiran lewat Patroli NISN |
-| catatan | TEXT, nullable | Alasan pencatatan manual, atau jejak audit pembatalan (alasan + waktu + nama guru pembatal) |
+| jam_masuk | TIME, nullable | Jam tercatat masuk gerbang; kosong bila `status` bernilai `tidak_hadir`, `sakit`, atau `izin` |
+| metode | ENUM('wajah','nisn','manual'), nullable | Jalur pencatatan yang dipakai; kosong bila rekam `tidak_hadir` dibuat otomatis oleh Celery Beat; bernilai `'manual'` saat Guru Piket mencatat `sakit`/`izin` |
+| status | ENUM('tepat_waktu','terlambat','tidak_hadir','sakit','izin') | Status kehadiran (`sakit`/`izin` hanya lewat input cepat Guru Piket, senyap tanpa WA) |
+| menit_terlambat | INTEGER, nullable | Selisih menit terhadap jam batas; kosong bila `tidak_hadir`, `sakit`, atau `izin`; bernilai `0` bila tepat waktu |
+| foto_bukti_url | TEXT, nullable | Foto bukti saat masuk gerbang; kosong bila `tidak_hadir`, `sakit`, `izin`, atau dicatat manual oleh guru piket |
+| dicatat_oleh | UUID (FK → teachers.id), nullable | Terisi bila dicatat manual (termasuk penandaan/koreksi `sakit` atau `izin`); juga menyimpan guru yang membatalkan kehadiran lewat Patroli NISN |
+| catatan | TEXT, nullable | Alasan pencatatan manual, alasan wajib penandaan `sakit`/`izin`, jejak audit koreksi status, atau jejak audit pembatalan Patroli NISN (alasan + waktu + nama guru) |
 | created_at | TIMESTAMP | Waktu rekam dibuat |
 
 **notifications** — antrean & riwayat pesan WhatsApp
@@ -407,13 +421,13 @@ sequenceDiagram
 | attendance_id | UUID (FK → attendance.id, nullable) | Kehadiran pemicu pesan |
 | student_id | UUID (FK → students.id) | Siswa terkait |
 | guardian_id | UUID (FK → guardians.id) | Wali penerima pesan |
-| tipe | ENUM('terlambat','tidak_hadir') | Jenis pemberitahuan |
+| tipe | ENUM('terlambat','tidak_hadir') | Jenis pemberitahuan (tidak ada notifikasi untuk status `sakit`/`izin`) |
 | no_tujuan | VARCHAR(20) | Nomor WhatsApp yang dituju |
 | isi_pesan | TEXT | Isi pesan yang dikirim |
 | status | ENUM('menunggu','terkirim','gagal') | Status pengiriman |
 | percobaan_ke | INTEGER | Jumlah percobaan pengiriman |
-| error_message | TEXT | Alasan kegagalan (bila ada) |
-| dikirim_pada | TIMESTAMP | Waktu pesan berhasil terkirim |
+| error_message | TEXT, nullable | Alasan kegagalan (bila ada) |
+| dikirim_pada | TIMESTAMP, nullable | Waktu pesan berhasil terkirim |
 | created_at | TIMESTAMP | Waktu pesan dibuat |
 
 **spoofing_logs** — bukti & tindak lanjut indikasi spoofing
@@ -424,7 +438,7 @@ sequenceDiagram
 | foto_bukti_url | TEXT | Lokasi foto barang bukti di `storage/spoofing_evidence/` |
 | spoofing_score | NUMERIC(5,4) | Skor mentah keluaran MiniFASNet sebelum dibandingkan `spoofing_threshold` |
 | ditindak_oleh | UUID (FK → teachers.id, nullable) | Guru piket yang memverifikasi/menindaklanjuti |
-| catatan | TEXT | Hasil verifikasi guru piket atas kejadian tersebut |
+| catatan | TEXT, nullable | Hasil verifikasi guru piket atas kejadian tersebut |
 | created_at | TIMESTAMP | Waktu indikasi spoofing terdeteksi |
 
 **settings** — pengaturan sekolah & integrasi
@@ -459,7 +473,7 @@ Data wajah siswa termasuk **Data Pribadi Spesifik**, sehingga skema di atas tund
 2. **Retensi foto bukti.** `attendance.foto_bukti_url` **dan** `spoofing_logs.foto_bukti_url` menjadi subjek *auto-purge* setiap akhir semester melalui tugas terjadwal — berkas di `storage/attendance_photos/` maupun `storage/spoofing_evidence/` ikut dihapus; yang dipertahankan hanya rekam kehadiran (tanggal, jam, metode, status) untuk keperluan rekap akses gerbang serta metadata baris `spoofing_logs` (tanpa berkas gambarnya).
 3. **Retensi biometrik.** Saat siswa berstatus lulus/keluar (`students.status_aktif = false`), seluruh baris `face_data` miliknya beserta foto referensi di `storage/face_references/` dihapus permanen dan tidak dapat dipulihkan.
 4. **Penyimpanan fisik.** Mini-PC dan media backup memakai **Full Disk Encryption (LUKS/BitLocker)**; folder `storage/` hanya dapat diakses proses backend dan tidak diekspos oleh Nginx.
-5. **Jejak audit.** Pembatalan kehadiran lewat Patroli NISN serta perubahan pengaturan wajib menyimpan identitas pelaku (`attendance.dicatat_oleh`/`catatan`, `settings.updated_by`) dan waktunya.
+5. **Jejak audit.** Pencatatan manual, penandaan/koreksi status `sakit` dan `izin`, pembatalan kehadiran lewat Patroli NISN, serta perubahan pengaturan wajib menyimpan identitas pelaku (`attendance.dicatat_oleh`/`catatan`, `settings.updated_by`) dan waktunya.
 6. **Minimisasi data.** Kiosk hanya menampilkan umpan balik absensi (nama, status) dan tidak pernah menampilkan NISN, foto referensi, atau data siswa lain.
 
 ### Diagram Relasi (ER)
@@ -561,7 +575,7 @@ erDiagram
 Dua aplikasi React terpisah dalam satu monorepo (`apps/kiosk` dan `apps/dashboard`), dibangun dan dideploy sebagai dua bundel statis independen.
 
 - **React + TypeScript + Vite** — dipakai kedua app.
-  - **`apps/kiosk`** — tablet gerbang, mode layar penuh. Hanya memuat tampilan kamera (`CameraViewport`), papan angka layar sentuh (`NisnKeypad`), dan overlay status hijau/merah (`StatusOverlay`). Tanpa `shadcn/ui` dan tanpa layout admin.
+  - **`apps/kiosk`** — tablet gerbang, mode layar penuh. Hanya memuat tampilan kamera (`CameraViewport`), papan angka layar sentuh (`NisnKeypad`), dan overlay status hijau/merah/peringatan (`StatusOverlay`). Tanpa `shadcn/ui` dan tanpa layout admin.
   - **`apps/dashboard`** — guru piket & admin. Folder berbasis fitur: `auth/`, `piket/`, `patroli-nisn/`, `spoofing-logs/`, `notifications/`, `reports/`, `master-data/`, `face-enrollment/`, `settings/`.
 - **Tailwind CSS** — tampilan kiosk berukuran besar, kontras tinggi, umpan balik warna hijau/merah yang jelas.
 - **shadcn/ui** — komponen siap pakai untuk dashboard guru piket dan panel admin (tabel, filter, dialog).
@@ -569,7 +583,7 @@ Dua aplikasi React terpisah dalam satu monorepo (`apps/kiosk` dan `apps/dashboar
 - **Otorisasi per aplikasi:** kiosk mengirim header `X-Kiosk-API-Key` berisi **kunci API unik per perangkat** (bukan satu kunci bersama, tidak pernah menampilkan data siswa selain umpan balik absensi); kunci dipetakan di `.env` sehingga backend mengenali `kiosk_id` asal permintaan untuk keperluan `spoofing_logs`. Dashboard memakai Bearer JWT dengan role `admin` atau `guru_piket`.
 
 ### Backend
-- **Python + FastAPI** — menyediakan API untuk kiosk dan dashboard, sekaligus menangani logika status terlambat serta validasi NISN.
+- **Python + FastAPI** — menyediakan API untuk kiosk dan dashboard, sekaligus menangani logika status terlambat, penandaan cepat `sakit`/`izin`, serta validasi NISN.
 - **Foto & wajah:** **InsightFace (ONNX)** dengan model `buffalo_sc` (atau `buffalo_s` bila akurasi perlu dinaikkan) **berjalan lokal di server Mini-PC** pada jaringan LAN sekolah — tanpa memanggil layanan cloud pihak ketiga.
 - **Anti-spoofing:** **MiniFASNet ONNX** ensemble V2 + V1SE, dijalankan **sebelum** pencocokan wajah; hasilnya menentukan apakah frame boleh diproses lebih lanjut atau ditandai sebagai indikasi spoofing.
 - **Antrean notifikasi:** **Celery + Redis**, agar pengiriman WhatsApp tidak memperlambat respons kiosk dan tetap bisa dicoba ulang saat gagal.

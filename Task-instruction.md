@@ -12,7 +12,7 @@ Dokumen ini adalah **pintu masuk wajib** bagi setiap AI coding agent (Antigravit
 | :--- | :--- | :--- |
 | `PRD.md` | **Read-Only** | Spesifikasi lengkap fitur, alur pengguna, arsitektur, skema 9 tabel, dan kepatuhan UU PDP. |
 | `AGENTS.md` | **Read-Only** | Konstitusi teknis: batas monorepo, lingkungan Hybrid, larangan keras (*anti-laziness*), dan standar DoD. |
-| `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-16`. |
+| `issue.md` | **Read-Only** | Buku soal berisi rincian teknis, dependensi, dan syarat verifikasi untuk `ISSUE-01` s.d. `ISSUE-17`. |
 | `.agents/tasklist.md` | **Read-Write** | Satu-satunya buku absen progres dan catatan estafet (*handoff*) antar-model. |
 
 > **Catatan:** Proyek ini **tidak menggunakan** `design.md`. Seluruh arahan antarmuka (Kiosk kontras tinggi tanpa `shadcn/ui`, Dashboard dengan `shadcn/ui` berbasis fitur) mengacu langsung pada `PRD.md` dan `AGENTS.md`.
@@ -27,7 +27,7 @@ Sebelum menulis atau mengubah satu baris kode pun, kamu **WAJIB** menjalankan ur
    - Nilai `Tiket Berikutnya` yang harus dikerjakan.
    - `Catatan Global` terkait kondisi repositori/lingkungan lokal.
    - Catatan estafet dari tiket terakhir yang selesai (file yang baru dibuat, perubahan `.env`, atau peringatan khusus).
-2. **Baca `AGENTS.md`** untuk mematuhi seluruh garis merah arsitektur (mode Hybrid, urutan MiniFASNet sebelum InsightFace, tanpa WebSocket, pemisahan `.env` vs tabel `settings`, dan larangan *mock* permanen).
+2. **Baca `AGENTS.md`** untuk mematuhi seluruh garis merah arsitektur (mode Hybrid, urutan MiniFASNet sebelum InsightFace, tanpa WebSocket, pemisahan `.env` vs tabel `settings`, aturan `sakit`/`izin` senyap tanpa WA, dan larangan *mock* permanen).
 3. **Baca rincian tiket aktif di `issue.md`** (hanya tiket yang sedang ditunjuk `Tiket Berikutnya`) beserta bagian terkait di `PRD.md`.
 4. **Periksa file eksisting** di repositori sebelum membuat atau memodifikasi kode.
 
@@ -37,7 +37,7 @@ Sebelum menulis atau mengubah satu baris kode pun, kamu **WAJIB** menjalankan ur
 
 - **Satu Tiket per Sesi:** Kerjakan **hanya satu tiket (`ISSUE-XX`)** sesuai urutan dependensi di `issue.md`. Dilarang melompat fase atau mencicil fitur milik tiket lain.
 - **Jangan Edit `issue.md`:** Perlakukan `issue.md` sebagai dokumen soal yang statis. Semua pembaruan status progres cukup dicatat di `.agents/tasklist.md` agar tidak terjadi ketidaksinkronan dua sumber.
-- **Dilarang Mengubah Struktur Tiket:** Jangan menambah, menghapus, menggabung, atau mengganti judul `ISSUE-01` sampai `ISSUE-16` di `.agents/tasklist.md`.
+- **Dilarang Mengubah Struktur Tiket:** Jangan menambah, menghapus, menggabung, atau mengganti judul `ISSUE-01` sampai `ISSUE-17` di `.agents/tasklist.md`.
 - **Mode Pengembangan Hybrid:** Jalankan `db` (`pgvector`) dan `redis` via `docker-compose.dev.yml`, sedangkan FastAPI, Celery, dan Vite dijalankan di terminal lokal.
 
 ---
@@ -49,7 +49,7 @@ Tiket **HARAM** ditandai selesai sebelum seluruh pengecekan yang relevan di bawa
 - **Backend / Database:**
   - `alembic upgrade head` lulus ke PostgreSQL Docker lokal (wajib setiap ada perubahan model/migrasi).
   - `python -c "from app.main import app"` lulus tanpa error impor/sintaks.
-  - Khusus Fase 3 & 4 (Celery): `python -c "from app.workers.celery_app import celery_app"` lulus tanpa error.
+  - Khusus Fase 3, 4, & 5 (Celery): `python -c "from app.workers.celery_app import celery_app"` lulus tanpa error.
 - **Frontend Kiosk (`apps/kiosk`):**
   - `npx tsc --noEmit` lulus (0 error).
   - `npm run build` lulus (0 error).
@@ -68,8 +68,8 @@ Jika ada pengecekan yang gagal atau terhambat oleh lingkungan (misalnya Docker b
 Setiap kali **satu tiket selesai dan seluruh DoD-nya lulus**, kamu **WAJIB** memperbarui `.agents/tasklist.md` **sebelum** melapor ke pengguna:
 
 1. Ubah blok status di bagian paling atas:
-   - Naikkan `Progres` dengan fraksi eksak (contoh: `0/16 tiket` → `1/16 tiket`). Jangan memakai persentase perkiraan.
-   - Geser `Tiket Berikutnya` ke tiket selanjutnya (contoh: `ISSUE-01` → `ISSUE-02`).
+   - Naikkan `Progres` dengan fraksi eksak (contoh: `16/17 tiket` → `17/17 tiket`). Jangan memakai persentase perkiraan.
+   - Geser `Tiket Berikutnya` ke tiket selanjutnya (atau tulis `Selesai` bila `17/17 tiket`).
    - Isi `Model / Sesi Terakhir` dengan nama model/agen dan tanggal pengerjaan.
 2. Ubah kotak `[ ]` menjadi `[x]` **hanya** pada tiket yang baru selesai.
 3. Isi **4 baris catatan estafet** tepat di bawah tiket tersebut:
@@ -81,9 +81,9 @@ Setiap kali **satu tiket selesai dan seluruh DoD-nya lulus**, kamu **WAJIB** mem
 ### Contoh Format Pengisian yang Benar
 
 ```markdown
-- [x] **ISSUE-01:** Scaffolding Monorepo, `.env.example`, & Docker Compose Hybrid
-  - **File dibuat/diubah:** `docker-compose.dev.yml`, `.env.example`, `.gitignore`, `backend/app/main.py`, `backend/app/core/config.py`, `apps/kiosk/*`, `apps/dashboard/*`
-  - **Verifikasi DoD:** `docker compose -f docker-compose.dev.yml up -d` (LULUS), `python -c "from app.main import app"` (LULUS), `tsc --noEmit && npm run build` di kiosk & dashboard (LULUS)
-  - **Migrasi / `.env`:** `.env.example` dibuat (`DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `KIOSK_API_KEYS`, `WHATSAPP_ACCESS_TOKEN`, `STORAGE_ROOT`)
-  - **Catatan estafet:** PostgreSQL aktif di port `5432`, Redis di `6379`. Virtualenv backend memakai Python 3.11 di `backend/.venv`. Lanjut `ISSUE-02` untuk model & migrasi Alembic.
+- [x] **ISSUE-17:** Pencatatan Cepat Sakit/Izin oleh Guru Piket (Senyap Tanpa WA)
+  - **File dibuat/diubah:** `backend/alembic/versions/xxxx_add_sakit_izin_enum.py`, `backend/app/models/attendance.py`, `backend/app/api/v1/piket.py`, `backend/app/services/attendance_service.py`, `backend/app/api/v1/reports.py`, `apps/kiosk/src/components/StatusOverlay.tsx`, `apps/dashboard/src/features/piket/*`, `apps/dashboard/src/features/reports/*`
+  - **Verifikasi DoD:** `alembic upgrade head` (LULUS), `python -c "from app.main import app"` (LULUS), `tsc --noEmit && npm run build` di kiosk & dashboard (LULUS)
+  - **Migrasi / `.env`:** Migrasi `xxxx_add_sakit_izin_enum` menambah `'sakit'` dan `'izin'` ke ENUM `attendance.status`. Tidak ada perubahan `.env`.
+  - **Catatan estafet:** Endpoint `POST /api/v1/piket/excused-attendance` aktif (senyap tanpa WA), `manual-attendance` bisa menimpa `sakit`/`izin`, kiosk menampilkan layar koreksi untuk `already_excused`, dan `/reports/highlights` mengecualikan `sakit`/`izin`.
 ```
