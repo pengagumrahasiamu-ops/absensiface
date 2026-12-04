@@ -10,7 +10,7 @@ Dokumen ini adalah **konstitusi kerja wajib** bagi seluruh AI coding agent (Anti
 - **Dokumen Acuan:**
   1. `PRD.md` (*Read-Only*) — spesifikasi fungsional, alur, arsitektur, dan skema database.
   2. `issue.md` (*Read-Only*) — buku soal berisi rincian teknis, dependensi, dan syarat DoD untuk **17 tiket** eksekusi berurutan (`ISSUE-01` s.d. `ISSUE-17`).
-  3. `task-instruction.md` (*Read-Only*) — pintu masuk universal, protokol *bootstrapping*, dan format estafet antar-model.
+  3. `Task-instruction.md` (*Read-Only*) — pintu masuk universal, protokol *bootstrapping*, dan format estafet antar-model.
   4. `.agents/tasklist.md` (*Read-Write*) — satu-satunya buku log progres dan catatan estafet (*handoff*) antar-sesi/model.
 - **Batasan Ruang Lingkup (*Out of Scope* — DILARANG dibuat):**
   - Jangan membuat fitur absensi kelas / per mata pelajaran (tetap manual kertas).
